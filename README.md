@@ -5,14 +5,15 @@
 ![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=nextdotjs)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind-v4-38bdf8?logo=tailwindcss&logoColor=white)
 
-Personal hub for [braunf.com](https://braunf.com): a WebGL glass orb that opens chapters of my life, with links out to my projects, research, music, photos and contact details, plus a Pokémon-style Pokédex of achievements, which also holds the doors to Beats and the photo portfolio.
+Personal hub for [braunf.com](https://braunf.com): a home page that builds itself while an agent log narrates each step, a WebGL glass orb that opens chapters of my life, and a Pokémon-style Pokédex of achievements, which also holds the doors to Beats and the photo portfolio.
 
 ## Pages
 
 | Route | Description |
 | --- | --- |
-| `/` | A WebGL glass orb. Click it to browse seven chapters of my life (school years, studies, building, research, work, off duty, say hello). Two trading cards lead to the projects and research sites, and a red Pokédex button and a Contact button sit at the edges. |
-| `/agent` | Redirects to `/` (the orb used to live here) |
+| `/` | The home page builds itself: each section starts as a wireframe and fills in as an agent log beside it streams the build steps. A command bar in the log jumps to sections and pages (press `/`). |
+| `/orb` | A WebGL glass orb. Click it to browse seven chapters of my life (school years, studies, building, research, work, off duty, say hello). Two trading cards lead to the projects and research sites, and a red Pokédex button and a Contact button sit at the edges. |
+| `/agent` | Redirects to `/orb` |
 | `/research` | Redirects to [research.braunf.com](https://research.braunf.com), where the papers and the Mabushi Lab engineering work now live together |
 | `/pokedex` | Pokémon start-menu themed Pokédex with two tabs: the searchable, filterable list of achievements (hackathons, awards, education, certifications) and **Now**, the current focus areas with live GitHub and Hugging Face activity (`/pokedex#now`). Two devices on the left edge open Beats (`/music`) and the photo portfolio |
 | `/terminal` | Interactive terminal with commands |
@@ -57,7 +58,11 @@ npm run dev     # http://localhost:3000
 | `npm start` | Serve a production build (`npm run build` first) |
 | `npm run lint` | Run ESLint |
 
-## The orb (`/`)
+## The home page (`/`)
+
+`src/components/home/HomeBuild.tsx` renders the page and the agent panel; the content and each section's build log live in `src/data/home.ts`. The log is a scripted replay, not a live model, and says so. Sections build as they scroll into view (or all at once with "Build the rest"); with `prefers-reduced-motion` the page starts fully built, and without JavaScript a `<noscript>` style shows everything. Type: Zen Kaku Gothic New, Inter and JetBrains Mono (log only), on aizome indigo with one kihada-yellow accent for the agent.
+
+## The orb (`/orb`)
 
 `src/components/agent/Ball.tsx` renders a full-canvas GLSL fragment shader (`ballShader.ts`) with ogl: a glass sphere with domain-warped pastel flow, a thin-film rim and a glow. It drifts on its own, leans toward the cursor, swirls near it and pops on click, and falls back to a CSS gradient ball when WebGL2 is unavailable. Each chapter in `src/data/lifeChapters.ts` supplies a colour palette that the orb blends to, plus the cards shown beside it. Every statement there comes from content already published on the sites.
 

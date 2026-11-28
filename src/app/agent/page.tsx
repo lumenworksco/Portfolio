@@ -3,10 +3,10 @@
 import { useEffect } from "react";
 import Link from "next/link";
 
-// The orb is the home page now. This route stays so old links keep working.
+// The orb moved to /orb. This route stays so old links keep working.
 export default function AgentMoved() {
   useEffect(() => {
-    window.location.replace("/");
+    window.location.replace("/orb/");
   }, []);
 
   return (
@@ -22,8 +22,8 @@ export default function AgentMoved() {
         fontSize: "14px",
       }}
     >
-      <Link href="/" style={{ color: "#34d399", textDecoration: "underline" }}>
-        Taking you home
+      <Link href="/orb/" style={{ color: "#34d399", textDecoration: "underline" }}>
+        Taking you to the orb
       </Link>
     </main>
   );
