@@ -5,13 +5,13 @@
 ![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=nextdotjs)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind-v4-38bdf8?logo=tailwindcss&logoColor=white)
 
-Personal hub for [braunf.com](https://braunf.com): a home page that builds itself while an agent log narrates each step, a WebGL glass orb that opens chapters of my life, and a Pokémon-style Pokédex of achievements, which also holds the doors to Beats and the photo portfolio.
+Personal hub for [braunf.com](https://braunf.com): a black-and-red home page with a swarm of agent cursors working on it, a WebGL glass orb that opens chapters of my life, and a Pokémon-style Pokédex of achievements, which also holds the doors to Beats and the photo portfolio.
 
 ## Pages
 
 | Route | Description |
 | --- | --- |
-| `/` | The home page builds itself: each section starts as a wireframe and fills in as an agent log beside it streams the build steps. A command bar in the log jumps to sections and pages (press `/`). |
+| `/` | Black-and-red portfolio page. A swarm of 18 agent cursors scans the page on first load, then flies over it, selecting elements Figma-style; a toolbar counts layers visited and can tour, pause or dock the swarm. |
 | `/orb` | A WebGL glass orb. Click it to browse seven chapters of my life (school years, studies, building, research, work, off duty, say hello). Two trading cards lead to the projects and research sites, and a red Pokédex button and a Contact button sit at the edges. |
 | `/agent` | Redirects to `/orb` |
 | `/research` | Redirects to [research.braunf.com](https://research.braunf.com), where the papers and the Mabushi Lab engineering work now live together |
@@ -60,7 +60,7 @@ npm run dev     # http://localhost:3000
 
 ## The home page (`/`)
 
-`src/components/home/HomeBuild.tsx` renders the page and the agent panel; the content and each section's build log live in `src/data/home.ts`. The log is a scripted replay, not a live model, and says so. Sections build as they scroll into view (or all at once with "Build the rest"); with `prefers-reduced-motion` the page starts fully built, and without JavaScript a `<noscript>` style shows everything. Type: Zen Kaku Gothic New, Inter and JetBrains Mono (log only), on aizome indigo with one kihada-yellow accent for the agent.
+Content lives in `src/data/home.ts` (set `PORTRAIT` to `"/me.jpg"` to swap the red orb for a red duotone photo). `src/components/home/HomePage.tsx` lays out the page; `src/components/home/AgentSwarm.tsx` runs the cursors: any element with a `data-layer` attribute is something they can land on. The swarm is choreography, not a model. The loader shows once per session, and with `prefers-reduced-motion` the agents start docked. Fonts: Space Grotesk, JetBrains Mono, Permanent Marker.
 
 ## The orb (`/orb`)
 

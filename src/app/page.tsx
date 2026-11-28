@@ -1,32 +1,43 @@
-import type { Metadata } from "next";
-import { JetBrains_Mono, Zen_Kaku_Gothic_New } from "next/font/google";
-import HomeBuild from "@/components/home/HomeBuild";
+import type { Metadata, Viewport } from "next";
+import { JetBrains_Mono, Permanent_Marker, Space_Grotesk } from "next/font/google";
+import HomePage from "@/components/home/HomePage";
 import "./home.css";
 
-const display = Zen_Kaku_Gothic_New({
-  weight: ["400", "700", "900"],
+const display = Space_Grotesk({
+  weight: ["400", "500", "700"],
   subsets: ["latin"],
   variable: "--font-display",
   display: "swap",
-  preload: true,
 });
 
 const mono = JetBrains_Mono({
+  weight: ["400", "700"],
   subsets: ["latin"],
   variable: "--font-mono",
   display: "swap",
 });
 
+const marker = Permanent_Marker({
+  weight: "400",
+  subsets: ["latin"],
+  variable: "--font-marker",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
-  title: { absolute: "Florian Braun" },
+  title: { absolute: "Florian Braun — Portfolio" },
   description:
-    "Florian Braun builds software, small hardware and, now and then, a company. Applied Computer Science in Leuven, NLP research student at the University of Tsukuba, co-founder and CTO of CalmCampus.",
+    "Florian Braun: engineer, builder and co-founder. Privacy-first AI products, algorithmic trading systems and open-source ESP32 hardware, from Leuven to Tsukuba.",
+};
+
+export const viewport: Viewport = {
+  themeColor: "#08080a",
 };
 
 export default function Page() {
   return (
-    <div className={`${display.variable} ${mono.variable}`}>
-      <HomeBuild />
+    <div className={`${display.variable} ${mono.variable} ${marker.variable}`}>
+      <HomePage />
     </div>
   );
 }

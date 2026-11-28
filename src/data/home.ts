@@ -1,259 +1,205 @@
-// Content for the home page (/). Every statement here comes from content already published
-// on braunf.com (src/data/lifeChapters.ts, src/data/achievements.ts) or the linked sites.
-//
-// Each section also carries the build log the agent panel replays when the section is built.
-// The log is a scripted replay of how the page is put together, not a live model.
+// Content for the home page (/). Statements come from content already published on
+// braunf.com (src/data/lifeChapters.ts, src/data/achievements.ts) and the linked sites.
+// Edit freely: the page lays itself out from this file.
 
-export interface Build {
-  /** The section id, also the anchor (#id) and the command-bar keyword. */
-  id: string;
-  /** Name shown in the agent log and the command bar. */
-  name: string;
-  /** Extra words the command bar accepts for this section. */
-  aliases: string[];
-  /** Log lines streamed while the section is a wireframe. */
-  log: string[];
-}
+/** Set to "/me.jpg" (put the file in public/) to show a red duotone portrait instead of the orb. */
+export const PORTRAIT: string | null = null;
 
-export const BUILDS: Build[] = [
-  {
-    id: "hello",
-    name: "hello",
-    aliases: ["home", "top", "intro", "hero"],
-    log: [
-      "read src/data/lifeChapters.ts",
-      "found 7 chapters, 27 entries",
-      "set name in Zen Kaku Gothic New 900",
-      "set katakana reading, vertical",
-      "write intro, 3 sentences",
-    ],
-  },
-  {
-    id: "builds",
-    name: "builds",
-    aliases: ["projects", "work", "apps", "calmcampus", "velox", "hardware"],
-    log: [
-      "query projects.braunf.com",
-      "rank by how much is shipped",
-      "pin CalmCampus, Velox, Mabushi Lab",
-      "add Nihongo and the Go app",
-      "fold 3 smaller tools into one line",
-    ],
-  },
-  {
-    id: "path",
-    name: "path",
-    aliases: ["timeline", "experience", "education", "cv", "tsukuba", "about"],
-    log: [
-      "read chapters: school, studies, work",
-      "sort newest first",
-      "keep 7 stops from Luxembourg to Tsukuba",
-    ],
-  },
-  {
-    id: "recognition",
-    name: "recognition",
-    aliases: ["awards", "hackathons", "certifications", "achievements"],
-    log: [
-      "open src/data/achievements.ts",
-      "filter: award, hackathon, cert",
-      "keep results with a number attached",
-    ],
-  },
-  {
-    id: "offduty",
-    name: "off duty",
-    aliases: ["hobbies", "offduty", "go", "film", "watches", "music", "beats"],
-    log: ["read chapter: off duty", "link the PO-33 beats", "list languages"],
-  },
-  {
-    id: "contact",
-    name: "contact",
-    aliases: ["email", "hello", "mail", "linkedin", "github", "hire"],
-    log: ["read chapter: say hello", "check 4 links", "leave the door open"],
-  },
+export type Rich = { t: string; b?: boolean }[];
+
+export const HERO = {
+  hello: "Hello, I'm",
+  name: "FLORIAN.",
+  role: "Engineer, builder & co-founder",
+  pitch: [
+    { t: "Building " },
+    { t: "privacy-first AI products", b: true },
+    { t: ", " },
+    { t: "algorithmic trading systems", b: true },
+    { t: " and " },
+    { t: "open-source ESP32 hardware", b: true },
+    { t: ", from Leuven to Tsukuba." },
+  ] as Rich,
+  stats: [
+    { value: "Top 50", label: "of 693, Editx Data & AI" },
+    { value: "25", label: "DataCamp credentials" },
+    { value: "6", label: "Languages" },
+  ],
+  badge: "Leuven ↔ Tsukuba",
+};
+
+/** The floating cards beside the portrait. */
+export const NOW = [
+  { n: "01", title: "CalmCampus", text: "Co-founder & CTO. On-device student wellbeing.", tag: "Building" },
+  { n: "02", title: "University of Tsukuba", text: "Research student, NLP lab. Japanese pragmatics & LLM evaluation.", tag: "Research" },
+  { n: "03", title: "Velox V12", text: "6 live strategies, 18-stage signal pipeline.", tag: "Live" },
 ];
 
-export const INTRO = {
-  name: ["Florian", "Braun"],
-  kana: "フロリアン・ブラウン",
-  lead:
-    "I build software, small hardware and, now and then, a company.",
-  body:
-    "Final-year Applied Computer Science student in Leuven, research student in an NLP lab at the University of Tsukuba, and co-founder and CTO of CalmCampus. Raised in Luxembourg, working between Belgium and Japan.",
-  facts: [
-    { value: "Leuven", label: "Based in" },
-    { value: "June 2027", label: "Graduating" },
-    { value: "Open", label: "To internships and research work" },
+export const SECTIONS = [
+  { id: "about", label: "About" },
+  { id: "builds", label: "Builds" },
+  { id: "path", label: "Path" },
+  { id: "matrix", label: "Matrix" },
+  { id: "contact", label: "Contact" },
+] as const;
+
+export const ABOUT = {
+  eyebrow: "Engineer profile",
+  title: "Background & Philosophy",
+  paragraphs: [
+    [
+      { t: "I grew up in Luxembourg, finished the " },
+      { t: "European Baccalaureate", b: true },
+      { t: " at the European School of Luxembourg 1, and moved to Leuven for computer science: a first year at " },
+      { t: "KU Leuven", b: true },
+      { t: ", then the hands-on " },
+      { t: "Applied Computer Science", b: true },
+      { t: " programme at UCLL, on the AI and data engineering track." },
+    ],
+    [
+      { t: "Since October 2026 I'm also a research student in an " },
+      { t: "NLP lab at the University of Tsukuba", b: true },
+      { t: ", ahead of a Master of Engineering there from April 2028. Alongside, I co-founded " },
+      { t: "CalmCampus", b: true },
+      { t: " and keep shipping my own apps and hardware under Lumen Studio." },
+    ],
+  ] as Rich[],
+  quote:
+    "I build my own apps end to end: ideation, technical planning, development, testing, release and iteration.",
+  principles: [
+    { n: "01", title: "Privacy first", text: "CalmCampus keeps student data on the phone. Nothing about an individual leaves the device." },
+    { n: "02", title: "End to end", text: "Back-end services and APIs, front end, infrastructure, deployment and performance." },
+    { n: "03", title: "Between worlds", text: "Dutch, French, English, German, Japanese, Spanish. Belgium, Luxembourg, Japan." },
   ],
 };
 
-export interface Project {
-  name: string;
-  role: string;
-  text: string;
-  stack: string;
-  href: string;
-  linkLabel: string;
-}
-
-export const FLAGSHIPS: Project[] = [
-  {
-    name: "CalmCampus",
-    role: "Co-founder and CTO, since February 2026",
-    text:
-      "A privacy-first wellness companion for students. It notices when stress is building from on-device signals and a short daily check-in, then offers brief evidence-based exercises. All data stays on the phone. Started in the KU Leuven KICK Challenge with KU Leuven Stuvo.",
-    stack: "SwiftUI, on-device ML, privacy by design",
-    href: "https://cc.braunf.com",
-    linkLabel: "Visit cc.braunf.com",
-  },
-  {
-    name: "Velox",
-    role: "Solo build",
-    text: "An algorithmic trading system, now in its twelfth version: six live strategies, an 18-stage signal pipeline and a four-model ML ensemble.",
-    stack: "Python, Docker",
-    href: "https://github.com/lumenworksco/-Velox",
-    linkLabel: "Read the code",
-  },
-  {
-    name: "Mabushi Lab hardware",
-    role: "Open-source ESP32 devices",
-    text:
-      "CrossWave pairs motion sensors over 433 MHz RF. NetworkSniffer is an RF analyser with a live dashboard served from the chip. Pulsar puts a portfolio dashboard on a tiny colour display.",
-    stack: "C++, ESP32, RF",
-    href: "https://research.braunf.com#engineering",
-    linkLabel: "See the devices",
-  },
-];
-
-export const SMALLER: Project[] = [
-  {
-    name: "Nihongo",
-    role: "Offline Japanese learning app",
-    text: "Works fully offline.",
-    stack: "",
-    href: "https://nihongo.braunf.com",
-    linkLabel: "Open Nihongo",
-  },
-  {
-    name: "Go no Michi",
-    role: "Go app with its own AI opponent",
-    text: "A Japanese interface, made while learning the game.",
-    stack: "",
-    href: "https://go.braunf.com",
-    linkLabel: "Play a game",
-  },
-];
-
-export const ALSO_BUILT =
-  "Also Tokn, a macOS menu bar app; Feather, an early-alpha macOS browser; and Project Silkworm, a preference-dataset pipeline.";
-
-export interface Stop {
-  when: string;
-  what: string;
-  where: string;
-  text: string;
-}
-
-export const PATH: Stop[] = [
-  {
-    when: "Oct 2026 onward",
-    what: "Research student",
-    where: "University of Tsukuba, NLP lab",
-    text: "Japanese pragmatics and LLM evaluation, ahead of a Master of Engineering there from April 2028.",
-  },
-  {
-    when: "May 2026 onward",
-    what: "IT team",
-    where: "NEXT Leuven",
-    text: "Infrastructure and internal tooling for one of Belgium's largest student entrepreneurship organisations.",
-  },
-  {
-    when: "Feb 2026 onward",
-    what: "Co-founder and CTO",
-    where: "CalmCampus",
-    text: "Data strategy, the ML approach and a privacy-first architecture.",
-  },
-  {
-    when: "Sep 2024 onward",
-    what: "Student organiser",
-    where: "Insignia, UCLL",
-    text: "Social media, then head of events, now head of logistics for its Culture Fest.",
-  },
-  {
-    when: "2024 to 2027",
-    what: "BASc Applied Computer Science",
-    where: "UCLL, Leuven",
-    text: "AI and data engineering track.",
-  },
-  {
-    when: "2023 to 2024",
-    what: "Computer science, first year",
-    where: "KU Leuven",
-    text: "Then moved to UCLL for a more hands-on programme.",
-  },
-  {
-    when: "2012 to 2023",
-    what: "European Baccalaureate",
-    where: "European School of Luxembourg 1",
-    text: "Founded and ran the school's IT club, and led IT for the pupils' committee.",
-  },
-];
-
-export interface Award {
-  figure: string;
+export interface Flagship {
+  id: string;
+  kicker: string;
   title: string;
   text: string;
-  href?: string;
+  stats: { value: string; label: string }[];
+  layersTitle: string;
+  layers: { tab: string; title: string; text: string; chips: string[] }[];
+  link: { label: string; href: string };
 }
 
-export const RECOGNITION: Award[] = [
+export const FLAGSHIPS: Flagship[] = [
   {
-    figure: "Top 50 of 693",
-    title: "Future of IT Leaders: Data & AI, 2025",
-    text: "Finalist in Editx's national challenge for young IT talent.",
+    id: "velox",
+    kicker: "Core system",
+    title: "Velox — Algorithmic Trading System",
+    text:
+      "An algorithmic trading system now in its twelfth version: live strategies fed by a multi-stage signal pipeline and an ML ensemble, running as a Docker production stack.",
+    stats: [
+      { value: "6", label: "Live strategies" },
+      { value: "18", label: "Pipeline stages" },
+      { value: "4", label: "Model ensemble" },
+      { value: "0.947", label: "Ensemble AUC" },
+    ],
+    layersTitle: "System layers",
+    layers: [
+      { tab: "L1: Signals", title: "18-stage signal pipeline", text: "Market data passes through eighteen stages before any strategy sees it.", chips: ["Python", "Pipelines"] },
+      { tab: "L2: Models", title: "Four-model ML ensemble", text: "Four models combined into one ensemble, at an AUC of 0.947.", chips: ["ML", "Ensembles"] },
+      { tab: "L3: Strategies", title: "Six live strategies", text: "Six strategies running live on the shared signal layer.", chips: ["Execution"] },
+      { tab: "L4: Ops", title: "Docker production stack", text: "Packaged and run as a production stack. Version twelve, about 95,000 lines of Python.", chips: ["Docker", "Python"] },
+    ],
+    link: { label: "Read the code", href: "https://github.com/lumenworksco/-Velox" },
   },
   {
-    figure: "Finalist",
-    title: "NeuroMedix hackathon, 2026",
-    text: "Decoded EEG signals with machine learning, with a small team.",
+    id: "calmcampus",
+    kicker: "Venture",
+    title: "CalmCampus — On-Device Student Wellbeing",
+    text:
+      "A privacy-first wellness companion for students. It notices when stress is building from on-device signals and a short daily check-in, then offers brief evidence-based exercises. Started in the KU Leuven KICK Challenge, with KU Leuven Stuvo.",
+    stats: [
+      { value: "100%", label: "Data on device" },
+      { value: "CTO", label: "Co-founder role" },
+      { value: "KICK", label: "KU Leuven programme" },
+      { value: "iOS", label: "Native SwiftUI" },
+    ],
+    layersTitle: "Product layers",
+    layers: [
+      { tab: "L1: Signals", title: "Passive on-device signals", text: "Notices stress building up from phone signals and a short daily check-in.", chips: ["On-device ML"] },
+      { tab: "L2: Care", title: "Evidence-based exercises", text: "Brief exercises offered when they help, instead of a feed to scroll.", chips: ["Wellbeing"] },
+      { tab: "L3: Privacy", title: "Privacy by design", text: "No individual surveillance, GDPR-conscious data handling, data stays on the phone.", chips: ["GDPR"] },
+      { tab: "L4: App", title: "Native iOS rebuild", text: "Being rebuilt as a native SwiftUI app.", chips: ["SwiftUI"] },
+    ],
+    link: { label: "Visit cc.braunf.com", href: "https://cc.braunf.com" },
   },
   {
-    figure: "80 / 100",
-    title: "Next Level Challenge, 2026",
-    text: "An AI investment app built on the Claude API in 24 hours.",
-  },
-  {
-    figure: "25",
-    title: "DataCamp credentials",
-    text: "Including the Data Engineer and Data Scientist certifications.",
-    href: "https://data.braunf.com",
+    id: "mabushi",
+    kicker: "Hardware lab",
+    title: "Mabushi Lab — Open-Source ESP32 Devices",
+    text: "The engineering side: small open-source devices in C++, from RF sensing to tiny dashboards.",
+    stats: [
+      { value: "3", label: "Devices" },
+      { value: "433", label: "MHz RF link" },
+      { value: "ESP32", label: "Microcontroller" },
+      { value: "C++", label: "Firmware" },
+    ],
+    layersTitle: "Devices",
+    layers: [
+      { tab: "CrossWave", title: "CrossWave", text: "Paired motion sensors talking over 433 MHz RF.", chips: ["RF", "Sensors"] },
+      { tab: "NetworkSniffer", title: "NetworkSniffer", text: "An RF analyser with a live dashboard served from the chip itself.", chips: ["RF", "Web UI"] },
+      { tab: "Pulsar", title: "Pulsar", text: "A portfolio dashboard on a tiny colour display.", chips: ["Display"] },
+    ],
+    link: { label: "See the devices", href: "https://research.braunf.com#engineering" },
   },
 ];
 
-export const OFF_DUTY = [
-  { title: "Film", text: "Shoots on film." },
-  { title: "Watches", text: "Collects mechanical watches." },
-  { title: "Go", text: "Around 25 kyu, and climbing." },
-  { title: "Beats", text: "Loops made on a PO-33 K.O.", href: "/music/", linkLabel: "Listen" },
+export const PATH = [
+  { when: "Oct 2026 →", title: "Research student", org: "University of Tsukuba, NLP lab", text: "Japanese pragmatics and LLM evaluation, ahead of a Master of Engineering from April 2028.", live: true },
+  { when: "May 2026 →", title: "IT team", org: "NEXT Leuven", text: "Infrastructure and internal tooling for one of Belgium's largest student entrepreneurship organisations.", live: true },
+  { when: "Feb 2026 →", title: "Co-founder & CTO", org: "CalmCampus", text: "Data strategy, the ML approach and a privacy-first architecture.", live: true },
+  { when: "2024 – 2027", title: "BASc Applied Computer Science", org: "UCLL, Leuven", text: "AI and data engineering track." },
+  { when: "2024 – 2026", title: "Social media → events → logistics", org: "Insignia, UCLL", text: "Now head of logistics for its Culture Fest." },
+  { when: "2023 – 2024", title: "Computer science", org: "KU Leuven", text: "A first year of theory before moving to UCLL." },
+  { when: "2012 – 2023", title: "European Baccalaureate", org: "European School of Luxembourg 1", text: "Founded and ran the IT club; head of IT for the pupils' committee." },
 ];
 
-export const LANGUAGES =
-  "Dutch and French natively, English at C1, German A2, Japanese N5, Spanish A1.";
+export const MATRIX_CATS = ["AI & data", "Products", "Hardware", "Competitions", "Leadership"] as const;
+export type MatrixCat = (typeof MATRIX_CATS)[number];
 
-export const CONTACT = [
-  { label: "Email", value: "contact@braunf.com", href: "mailto:contact@braunf.com" },
-  { label: "LinkedIn", value: "braunflorian25", href: "https://www.linkedin.com/in/braunflorian25/" },
-  { label: "GitHub", value: "lumenworksco", href: "https://github.com/lumenworksco" },
-  { label: "Hugging Face", value: "iPwnds", href: "https://huggingface.co/iPwnds" },
+export const MATRIX: { cat: MatrixCat; kicker: string; title: string; text: string; chips: string[]; year?: string; href?: string }[] = [
+  { cat: "AI & data", kicker: "Trading", title: "Velox", text: "Algorithmic trading system with a four-model ML ensemble.", chips: ["Python", "ML", "Docker"], href: "https://github.com/lumenworksco/-Velox" },
+  { cat: "AI & data", kicker: "Dataset tooling", title: "Project Silkworm", text: "A pipeline for building preference datasets.", chips: ["LLMs", "Data"], href: "https://github.com/lumenworksco/-Project-Silkworm" },
+  { cat: "AI & data", kicker: "Credentials", title: "25 DataCamp credentials", text: "Including the Data Engineer and Data Scientist certifications.", chips: ["PyTorch", "LangChain", "NLP"], year: "2025–26", href: "https://data.braunf.com" },
+  { cat: "Products", kicker: "Venture", title: "CalmCampus", text: "Privacy-first wellbeing companion for students.", chips: ["SwiftUI", "On-device"], year: "2026", href: "https://cc.braunf.com" },
+  { cat: "Products", kicker: "Language", title: "Nihongo", text: "Offline Japanese learning app.", chips: ["Offline"], href: "https://nihongo.braunf.com" },
+  { cat: "Products", kicker: "Game", title: "Go no Michi", text: "Go app with a Japanese interface and its own AI opponent.", chips: ["Game AI"], href: "https://go.braunf.com" },
+  { cat: "Products", kicker: "macOS", title: "Tokn", text: "A macOS menu bar app.", chips: ["macOS"], href: "https://github.com/lumenworksco/-Tokn" },
+  { cat: "Products", kicker: "macOS", title: "Feather", text: "An early-alpha macOS browser.", chips: ["macOS", "Browser"], href: "https://github.com/lumenworksco/-Feather" },
+  { cat: "Hardware", kicker: "RF", title: "CrossWave", text: "Paired motion sensors over 433 MHz.", chips: ["ESP32", "C++"], href: "https://research.braunf.com#engineering" },
+  { cat: "Hardware", kicker: "RF", title: "NetworkSniffer", text: "RF analyser with an on-chip live dashboard.", chips: ["ESP32", "C++"], href: "https://github.com/mabushi-lab/NetworkSniffer" },
+  { cat: "Hardware", kicker: "Display", title: "Pulsar", text: "Portfolio dashboard on a tiny colour display.", chips: ["ESP32", "C++"], href: "https://github.com/mabushi-lab/Pulsar" },
+  { cat: "Competitions", kicker: "National", title: "Editx Future of IT Leaders", text: "Top 50 of 693 in the Data & AI challenge, finalist.", chips: ["Data & AI"], year: "2025" },
+  { cat: "Competitions", kicker: "Hackathon", title: "NeuroMedix", text: "Finalist: decoding EEG signals with machine learning.", chips: ["EEG", "ML"], year: "2026" },
+  { cat: "Competitions", kicker: "24h hackathon", title: "Next Level Challenge", text: "AI investment app on the Claude API, scored 80/100.", chips: ["LLMs", "Fintech"], year: "2026" },
+  { cat: "Competitions", kicker: "EU hackathon", title: "European Synbio Hackathon", text: "A nutrition app for the Agrifood track.", chips: ["Biotech"], year: "2024" },
+  { cat: "Leadership", kicker: "Student org", title: "NEXT Leuven IT team", text: "Infrastructure and internal tooling.", chips: ["Ops"], year: "2026" },
+  { cat: "Leadership", kicker: "Student org", title: "Insignia", text: "Social media, events, then logistics for the Culture Fest.", chips: ["Events"], year: "2024–26" },
+  { cat: "Leadership", kicker: "School", title: "ESL1 IT Club", text: "Founded and led the club: workshops and peer mentoring.", chips: ["Teaching"], year: "2022–23" },
 ];
 
-/** Other rooms of the site, offered by the command bar and the footer. */
+export const CONTACT = {
+  eyebrow: "Direct connect",
+  title: ["Let's Build Something", "Worth Shipping."],
+  text: "Open to research collaborations and engineering work, including internships.",
+  email: "contact@braunf.com",
+  links: [
+    { label: "github.com/lumenworksco", href: "https://github.com/lumenworksco" },
+    { label: "in/braunflorian25", href: "https://www.linkedin.com/in/braunflorian25/" },
+    { label: "hf.co/iPwnds", href: "https://huggingface.co/iPwnds" },
+  ],
+};
+
 export const ROOMS = [
-  { name: "pokédex", aliases: ["pokedex", "dex"], href: "/pokedex/", text: "Every award, role and course" },
-  { name: "now", aliases: ["activity", "live"], href: "/pokedex/#now", text: "Live GitHub activity" },
-  { name: "terminal", aliases: ["shell", "cli"], href: "/terminal/", text: "The site as a shell" },
-  { name: "orb", aliases: ["chapters", "classic"], href: "/orb/", text: "The old home: a glass orb" },
-  { name: "projects site", aliases: ["lumen", "lumen studio"], href: "https://projects.braunf.com", text: "Every project in full" },
-  { name: "lab", aliases: ["research", "mabushi"], href: "https://research.braunf.com", text: "Mabushi Lab" },
+  { name: "Pokédex", href: "/pokedex/" },
+  { name: "Now", href: "/pokedex/#now" },
+  { name: "Terminal", href: "/terminal/" },
+  { name: "Beats", href: "/music/" },
+  { name: "The orb", href: "/orb/" },
+  { name: "Projects", href: "https://projects.braunf.com" },
+  { name: "Lab", href: "https://research.braunf.com" },
 ];
