@@ -1,16 +1,19 @@
 "use client";
 
-// A swarm of agent cursors that "works on" the page. On first load they circle the centre
-// while the page is scanned, then fly out and land on elements marked with data-layer.
-// The lead agent draws a selection box with the element's size, and the toolbar counts
-// the layers visited. Tour scrolls the page for you; Dock parks the agents in a corner.
-// Purely decorative choreography: no model is running. Positions are written straight to
-// the DOM every frame, so React only re-renders the toolbar a few times a second.
+// The agents that write the page. The glowing orb is their core: on a first visit they
+// circle it while the page is scanned. Then the page starts empty and, as each part
+// scrolls into view, writer agents fly to it, select it, draw its box and type its text
+// with a caret under their cursor (see writer.ts). The other agents explore whatever is
+// on screen. Tour scrolls for you, Pause finishes the page at once, the orbit button
+// sends everyone back to the core, and clicking empty space gathers the swarm.
+// Choreography only: no model runs. Positions are written to the DOM every frame, so
+// React re-renders only the toolbar, a few times a second.
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Orbit, Pause, Play, ScanSearch, Sparkles } from "lucide-react";
+import { Orbit, Pause, Play, ScanSearch, Sparkles, PenLine } from "lucide-react";
 import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
 import Ball from "@/components/agent/Ball";
+import { clipTo, durationOf, finish, labelOf, maskTo, tagPage, textLines, type Kind, type Line } from "./writer";
 
 const COLORS = [
   "#ff5a4e", "#ffb547", "#ffe066", "#7ee081", "#4fd1c5", "#5ab0ff", "#8b7bff", "#d77bff", "#ff7bc4",
@@ -23,6 +26,15 @@ const NAMES = [
 
 type Phase = "scan" | "swarm" | "dock";
 
+interface Job {
+  el: HTMLElement;
+  kind: Kind;
+  lines: Line[];
+  dur: number;
+  start: number; // 0 while flying to it
+  since: number;
+}
+
 interface Agent {
   x: number;
   y: number;
@@ -34,12 +46,12 @@ interface Agent {
   next: number;
   k: number;
   seed: number;
+  job: Job | null;
 }
 
 const SCAN_MS = 2600;
-/** Agents that draw a selection box around what they land on, and the box colours. */
-const LEADS = [0, 6, 12];
-const BOX_COLORS = ["#3d8bff", "#ff5a4e", "#59e3a8"];
+/** Selection boxes: one per busy writer, in the writer's colour. */
+const MAX_BOXES = 4;
 
 function Cursor({ color }: { color: string }) {
   return (
@@ -61,16 +73,18 @@ export default function AgentSwarm() {
   const [phase, setPhase] = useState<Phase>("scan");
   const [paused, setPaused] = useState(false);
   const [touring, setTouring] = useState(false);
-  const [layers, setLayers] = useState({ seen: 0, total: 0 });
+  const [stats, setStats] = useState({ done: 0, total: 0, writing: 0 });
   const [loaderGone, setLoaderGone] = useState(false);
+  const [ripples, setRipples] = useState<{ id: number; x: number; y: number }[]>([]);
 
   const nodes = useRef<(HTMLDivElement | null)[]>([]);
+  const carets = useRef<(HTMLDivElement | null)[]>([]);
   const boxes = useRef<(HTMLDivElement | null)[]>([]);
-  const summon = useRef<{ x: number; y: number; until: number } | null>(null);
-  const [ripples, setRipples] = useState<{ id: number; x: number; y: number }[]>([]);
   const phaseRef = useRef<Phase>("scan");
   const pausedRef = useRef(false);
-  const visited = useRef(new Set<Element>());
+  const summon = useRef<{ x: number; y: number; until: number } | null>(null);
+  const units = useRef<HTMLElement[]>([]);
+  const writing = useRef(true);
 
   useEffect(() => {
     phaseRef.current = phase;
@@ -79,20 +93,32 @@ export default function AgentSwarm() {
     pausedRef.current = paused;
   }, [paused]);
 
-  // Fewer agents on small screens; skip the loader for reduced motion or a repeat visit.
+  /** Show everything at once and stop writing. */
+  const finishAll = useCallback(() => {
+    writing.current = false;
+    units.current.forEach((el) => el.isConnected && !("done" in el.dataset) && finish(el));
+    document.querySelector(".hp")?.setAttribute("data-writer", "done");
+  }, []);
+
+  // Tag the page, decide on the loader. Reduced motion: no writing, no loader.
   useEffect(() => {
     const small = window.innerWidth < 720;
     setCount(small ? 9 : 18);
+    const root = document.querySelector(".hp");
+    if (reduced) {
+      setPhase("dock");
+      setLoaderGone(true);
+      root?.setAttribute("data-writer", "done");
+      return;
+    }
+    units.current = tagPage();
+    root?.setAttribute("data-writer", "on");
+
     let seen = false;
     try {
       seen = sessionStorage.getItem("hb-scanned") === "1";
       sessionStorage.setItem("hb-scanned", "1");
     } catch {}
-    if (reduced) {
-      setPhase("dock");
-      setLoaderGone(true);
-      return;
-    }
     if (seen) {
       setPhase("swarm");
       setLoaderGone(true);
@@ -110,10 +136,12 @@ export default function AgentSwarm() {
     };
   }, [reduced]);
 
-  // The animation loop.
+  // The animation loop: explorers, writers, selection boxes.
   useEffect(() => {
+    if (reduced) return;
     const W = () => window.innerWidth;
     const H = () => window.innerHeight;
+    const writers = count >= 18 ? 7 : 4;
     const agents: Agent[] = Array.from({ length: count }, (_, i) => ({
       x: W() / 2 + Math.cos(i) * 40,
       y: H() / 2 + Math.sin(i) * 40,
@@ -125,39 +153,88 @@ export default function AgentSwarm() {
       next: 0,
       k: 0.035 + Math.random() * 0.045,
       seed: Math.random() * 1000,
+      job: null,
     }));
+    const claimed = new Set<HTMLElement>();
+    const seenAt = new Map<HTMLElement, number>();
 
-    const candidates = () =>
-      Array.from(document.querySelectorAll("[data-layer]")).filter((el) => {
+    const explorePick = (a: Agent, now: number) => {
+      const list = Array.from(document.querySelectorAll("[data-layer]")).filter((el) => {
         const r = el.getBoundingClientRect();
         return r.width > 16 && r.height > 10 && r.bottom > 70 && r.top < H() - 90;
       });
-
-    const pick = (a: Agent, now: number) => {
-      const list = candidates();
       if (!list.length) return;
-      const fresh = list.filter((el) => !visited.current.has(el));
-      const pool = fresh.length && Math.random() < 0.65 ? fresh : list;
-      const el = pool[Math.floor(Math.random() * pool.length)];
-      a.el = el;
+      a.el = list[Math.floor(Math.random() * list.length)];
       a.fx = 0.12 + Math.random() * 0.76;
       a.fy = 0.2 + Math.random() * 0.6;
       a.next = now + 1300 + Math.random() * 2800;
-      if (!visited.current.has(el)) {
-        visited.current.add(el);
-        (el as HTMLElement).dataset.touched = "";
-        window.setTimeout(() => delete (el as HTMLElement).dataset.touched, 900);
+    };
+
+    // Elements above the screen are finished at once; the first waiting one that is on
+    // screen goes to the next free writer. Anything left waiting on screen too long is
+    // finished too, so a fast scroller never sees an empty page.
+    const nextJob = (now: number): Job | null => {
+      const h = H();
+      for (const el of units.current) {
+        if ("done" in el.dataset || claimed.has(el) || !el.isConnected) continue;
+        const r = el.getBoundingClientRect();
+        if (r.bottom < 0) {
+          finish(el);
+          continue;
+        }
+        if (r.top > h - 12) continue;
+        // Wait for a box to be drawn before typing what is inside it.
+        const parent = el.parentElement?.closest<HTMLElement>("[data-w]:not([data-done])");
+        if (parent && parent !== el) continue;
+        if (!seenAt.has(el)) seenAt.set(el, now);
+        claimed.add(el);
+        const kind = el.dataset.w as Kind;
+        return { el, kind, lines: kind === "type" ? textLines(el) : [], dur: durationOf(el, kind), start: 0, since: now };
+      }
+      return null;
+    };
+
+    const sweepStale = (now: number) => {
+      const h = H();
+      for (const el of units.current) {
+        if ("done" in el.dataset || claimed.has(el)) continue;
+        const r = el.getBoundingClientRect();
+        if (r.top < h - 12 && r.bottom > 0) {
+          const t0 = seenAt.get(el) ?? now;
+          seenAt.set(el, t0);
+          if (now - t0 > 3200) finish(el);
+        }
       }
     };
 
     let raf = 0;
-    let start = performance.now();
+    const start = performance.now();
+    let lastSweep = 0;
     const frame = (now: number) => {
       const ph = phaseRef.current;
       const t = now - start;
+      const live = ph === "swarm" && writing.current;
+      if (live && now - lastSweep > 250) {
+        sweepStale(now);
+        lastSweep = now;
+      }
+      // Busier screens write faster.
+      const waiting = live
+        ? units.current.reduce((n, el) => {
+            if ("done" in el.dataset) return n;
+            const r = el.getBoundingClientRect();
+            return r.top < H() && r.bottom > 0 ? n + 1 : n;
+          }, 0)
+        : 0;
+      const speed = 1 + waiting / 6;
+
       agents.forEach((a, i) => {
         let tx = a.x;
         let ty = a.y;
+        let snap = false;
+        const caret = carets.current[i];
+        let caretShown = false;
+
         if (ph === "scan") {
           const dir = i % 2 ? 1 : -1;
           const ang = (i / agents.length) * Math.PI * 2 + t * 0.0016 * dir;
@@ -169,7 +246,6 @@ export default function AgentSwarm() {
         } else if (ph === "dock") {
           const core = document.querySelector("[data-core]")?.getBoundingClientRect();
           if (core && core.bottom > 60 && core.top < H() - 60) {
-            // Orbit the agent core.
             const cx = core.left + core.width / 2;
             const cy = core.top + core.height / 2;
             const rad = Math.min(core.width, core.height) * (0.36 + (i % 3) * 0.05);
@@ -185,65 +261,126 @@ export default function AgentSwarm() {
         } else if (!pausedRef.current) {
           const sm = summon.current;
           if (sm && now > sm.until) summon.current = null;
-          if (!sm && (!a.el || now > a.next || !a.el.isConnected)) pick(a, now);
-          if (sm) {
-            const ang = (i / agents.length) * Math.PI * 2 + t * 0.003;
-            tx = sm.x + Math.cos(ang) * (26 + (i % 3) * 12);
-            ty = sm.y + Math.sin(ang) * (26 + (i % 3) * 12);
-          } else if (a.el) {
-            const r = a.el.getBoundingClientRect();
-            if (r.bottom < 40 || r.top > H() - 60) pick(a, now);
-            tx = r.left + a.fx * r.width;
-            ty = r.top + a.fy * r.height;
+
+          // Writers.
+          if (i < writers && live && !a.job) a.job = nextJob(now);
+          if (a.job) {
+            const j = a.job;
+            if (!j.el.isConnected || "done" in j.el.dataset) {
+              claimed.delete(j.el);
+              a.job = null;
+            } else {
+              const r = j.el.getBoundingClientRect();
+              if (!j.start) {
+                // Fly to the start corner first.
+                const sx = j.kind === "type" ? r.left + (j.lines[0]?.x ?? 0) : r.left;
+                const sy = j.kind === "type" ? r.top + (j.lines[0]?.y ?? 0) + (j.lines[0]?.h ?? 0) * 0.7 : r.top;
+                tx = sx;
+                ty = sy;
+                if (Math.hypot(sx - a.x, sy - a.y) < 26 || now - j.since > 520) j.start = now;
+                if (j.kind === "type") maskTo(j.el, j.lines, 0);
+                else clipTo(j.el, 0);
+              } else {
+                const p = Math.min(1, ((now - j.start) * speed) / j.dur);
+                if (j.kind === "type") {
+                  const c = maskTo(j.el, j.lines, p);
+                  tx = c.x + 1;
+                  ty = c.y + c.h * 0.72;
+                  if (caret) {
+                    caret.style.transform = `translate3d(${c.x.toFixed(1)}px, ${c.y.toFixed(1)}px, 0)`;
+                    caret.style.height = `${c.h.toFixed(0)}px`;
+                    caretShown = true;
+                  }
+                } else {
+                  const c = clipTo(j.el, p);
+                  tx = c.x;
+                  ty = c.y;
+                }
+                snap = true;
+                if (p >= 1) {
+                  finish(j.el);
+                  claimed.delete(j.el);
+                  a.job = null;
+                }
+              }
+            }
           }
-          // Spring toward the target with a little drift so the swarm never looks frozen.
-          const ax = (tx - a.x) * a.k * 0.9;
-          const ay = (ty - a.y) * a.k * 0.9;
-          a.vx = (a.vx + ax) * 0.82;
-          a.vy = (a.vy + ay) * 0.82;
-          a.x += a.vx + Math.sin(t * 0.0021 + a.seed) * 0.35;
-          a.y += a.vy + Math.cos(t * 0.0017 + a.seed) * 0.35;
+
+          if (!a.job) {
+            if (!sm && (!a.el || now > a.next || !a.el.isConnected)) explorePick(a, now);
+            if (sm) {
+              const ang = (i / agents.length) * Math.PI * 2 + t * 0.003;
+              tx = sm.x + Math.cos(ang) * (26 + (i % 3) * 12);
+              ty = sm.y + Math.sin(ang) * (26 + (i % 3) * 12);
+            } else if (a.el) {
+              const r = a.el.getBoundingClientRect();
+              if (r.bottom < 40 || r.top > H() - 60) explorePick(a, now);
+              tx = r.left + a.fx * r.width;
+              ty = r.top + a.fy * r.height;
+            }
+          }
+
+          if (snap) {
+            a.x += (tx - a.x) * 0.55;
+            a.y += (ty - a.y) * 0.55;
+            a.vx = 0;
+            a.vy = 0;
+          } else {
+            const kk = a.job ? 0.16 : a.k;
+            const ax = (tx - a.x) * kk * 0.9;
+            const ay = (ty - a.y) * kk * 0.9;
+            a.vx = (a.vx + ax) * 0.82;
+            a.vy = (a.vy + ay) * 0.82;
+            a.x += a.vx + (a.job ? 0 : Math.sin(t * 0.0021 + a.seed) * 0.35);
+            a.y += a.vy + (a.job ? 0 : Math.cos(t * 0.0017 + a.seed) * 0.35);
+          }
         }
         const n = nodes.current[i];
         if (n) n.style.transform = `translate3d(${a.x.toFixed(1)}px, ${a.y.toFixed(1)}px, 0)`;
+        if (caret) caret.style.opacity = caretShown ? "1" : "0";
       });
 
-      // Selection boxes follow the lead agents' elements once they have arrived.
-      LEADS.forEach((li, bi) => {
-        const box = boxes.current[bi];
-        const lead = agents[li];
-        if (!box) return;
-        const el = lead?.el;
-        if (ph !== "swarm" || !el || summon.current) {
+      // Selection boxes around what the first few writers are working on.
+      const busy = agents.map((a, i) => ({ a, i })).filter(({ a }) => a.job && a.job.start);
+      for (let b = 0; b < MAX_BOXES; b++) {
+        const box = boxes.current[b];
+        if (!box) continue;
+        const w = busy[b];
+        if (!w || ph !== "swarm") {
           box.style.opacity = "0";
-          return;
+          continue;
         }
+        const el = w.a.job!.el;
         const r = el.getBoundingClientRect();
-        const near = Math.hypot(lead.x - (r.left + lead.fx * r.width), lead.y - (r.top + lead.fy * r.height)) < 60;
-        box.style.opacity = near ? "1" : "0";
+        box.style.opacity = "1";
+        box.style.setProperty("--sel", COLORS[w.i % COLORS.length]);
         box.style.transform = `translate3d(${r.left - 4}px, ${r.top - 4}px, 0)`;
         box.style.width = `${r.width + 8}px`;
         box.style.height = `${r.height + 8}px`;
         const size = box.querySelector<HTMLElement>(".sw-box-size");
         const name = box.querySelector<HTMLElement>(".sw-box-name");
         if (size) size.textContent = `${Math.round(r.width)} × ${Math.round(r.height)}`;
-        if (name) name.textContent = (el as HTMLElement).dataset.layer || "layer";
-      });
+        if (name) name.textContent = `${NAMES[w.i % NAMES.length]} → ${labelOf(el)}`;
+      }
+
       raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
 
     const tick = window.setInterval(() => {
-      setLayers({ seen: visited.current.size, total: document.querySelectorAll("[data-layer]").length });
-    }, 300);
+      const total = units.current.length;
+      const done = units.current.filter((el) => "done" in el.dataset).length;
+      setStats({ done, total, writing: agents.filter((a) => a.job).length });
+    }, 250);
     return () => {
       cancelAnimationFrame(raf);
       window.clearInterval(tick);
-      start = 0;
+      // Leave nothing half-written if the swarm goes away.
+      agents.forEach((a) => a.job && finish(a.job.el));
     };
-  }, [count]);
+  }, [count, reduced]);
 
-  // Click anywhere that isn't a link or button: the swarm gathers around the click for a moment.
+  // Click anywhere that isn't a control: the swarm gathers around the click for a moment.
   useEffect(() => {
     if (reduced) return;
     let id = 0;
@@ -259,7 +396,7 @@ export default function AgentSwarm() {
     return () => window.removeEventListener("pointerdown", onDown);
   }, [reduced]);
 
-  // Tour: scroll the page slowly; any wheel, touch or key from the visitor takes over again.
+  // Tour: scroll slowly so the agents can write as they go. Any wheel, touch or key stops it.
   useEffect(() => {
     if (!touring) return;
     let raf = 0;
@@ -268,7 +405,7 @@ export default function AgentSwarm() {
     const step = (now: number) => {
       const dt = Math.min(64, now - last);
       last = now;
-      window.scrollBy(0, dt * 0.16);
+      window.scrollBy(0, dt * 0.14);
       if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) {
         setTouring(false);
         return;
@@ -287,15 +424,23 @@ export default function AgentSwarm() {
     };
   }, [touring]);
 
+  const allDone = stats.total > 0 && stats.done >= stats.total;
   const status =
-    phase === "scan" ? "Scanning page…" : touring ? "Touring" : phase === "dock" ? "At the core" : paused ? "Paused" : "Exploring";
+    phase === "scan"
+      ? "Scanning page…"
+      : phase === "dock"
+        ? "At the core"
+        : paused
+          ? "Paused"
+          : touring
+            ? "Touring"
+            : stats.writing
+              ? `Writing · ${stats.writing} agents`
+              : allDone
+                ? "Page written"
+                : "Waiting for you to scroll";
 
-  const toggleDock = useCallback(() => {
-    setPhase((p) => (p === "dock" ? "swarm" : "dock"));
-    setPaused(false);
-  }, []);
-
-  const pct = layers.total ? Math.round((layers.seen / layers.total) * 100) : 0;
+  const pct = stats.total ? Math.round((stats.done / stats.total) * 100) : 0;
 
   return (
     <>
@@ -305,19 +450,18 @@ export default function AgentSwarm() {
             <Ball className="sw-loader-orb" />
           </div>
           <p className="sw-loader-text">
-            Scanning page<span>{layers.total ? ` · ${layers.total} layers found` : ""}</span>
+            Scanning page<span>{stats.total ? ` · ${stats.total} elements to write` : ""}</span>
           </p>
         </div>
       )}
 
       <div className="sw-layer" aria-hidden="true" hidden={reduced}>
-        {LEADS.map((li, bi) => (
+        {Array.from({ length: MAX_BOXES }, (_, b) => (
           <div
-            key={li}
+            key={b}
             className="sw-box"
-            style={{ ["--sel" as string]: BOX_COLORS[bi] } as React.CSSProperties}
             ref={(n) => {
-              boxes.current[bi] = n;
+              boxes.current[b] = n;
             }}
           >
             <i data-c="tl" />
@@ -330,6 +474,16 @@ export default function AgentSwarm() {
         ))}
         {ripples.map((r) => (
           <span key={r.id} className="sw-ripple" style={{ left: r.x, top: r.y }} />
+        ))}
+        {Array.from({ length: count }, (_, i) => (
+          <div
+            key={`c${i}`}
+            className="sw-caret"
+            style={{ background: COLORS[i % COLORS.length] }}
+            ref={(n) => {
+              carets.current[i] = n;
+            }}
+          />
         ))}
         {Array.from({ length: count }, (_, i) => (
           <div
@@ -360,13 +514,13 @@ export default function AgentSwarm() {
         </span>
         <span className="sw-sep" />
         <span className="sw-count">
-          <b>{layers.seen}</b> / {layers.total} layers
+          <b>{stats.done}</b> / {stats.total} written
         </span>
         <span className="sw-progress" aria-hidden="true">
           <span style={{ width: `${pct}%` }} />
         </span>
         <span className="sw-status" aria-live="polite">
-          {phase === "scan" ? <ScanSearch size={13} /> : <Sparkles size={13} />}
+          {phase === "scan" ? <ScanSearch size={13} /> : stats.writing ? <PenLine size={13} /> : <Sparkles size={13} />}
           {status}
         </span>
         <button
@@ -384,8 +538,12 @@ export default function AgentSwarm() {
         <button
           type="button"
           className="sw-icon"
-          onClick={() => setPaused((p) => !p)}
-          aria-label={paused ? "Resume agents" : "Pause agents"}
+          onClick={() => {
+            if (!paused) finishAll();
+            setPaused((p) => !p);
+          }}
+          aria-label={paused ? "Resume the agents" : "Pause the agents and show the whole page"}
+          title={paused ? "Resume" : "Pause and show everything"}
           disabled={phase !== "swarm"}
         >
           {paused ? <Play size={14} /> : <Pause size={14} />}
@@ -393,7 +551,11 @@ export default function AgentSwarm() {
         <button
           type="button"
           className="sw-icon"
-          onClick={toggleDock}
+          onClick={() => {
+            if (phase !== "dock") finishAll();
+            setPhase((p) => (p === "dock" ? "swarm" : "dock"));
+            setPaused(false);
+          }}
           aria-label={phase === "dock" ? "Release the agents" : "Return the agents to the core"}
           title={phase === "dock" ? "Release the agents" : "Return to core"}
           aria-pressed={phase === "dock"}
