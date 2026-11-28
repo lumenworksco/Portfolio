@@ -5,13 +5,13 @@
 ![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=nextdotjs)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind-v4-38bdf8?logo=tailwindcss&logoColor=white)
 
-Personal hub for [braunf.com](https://braunf.com): a black-and-red home page with a swarm of agent cursors working on it, a WebGL glass orb that opens chapters of my life, and a Pokémon-style Pokédex of achievements, which also holds the doors to Beats and the photo portfolio.
+Personal hub for [braunf.com](https://braunf.com): a black-and-red home page where a swarm of agents comes out of the glowing orb and works on the page, a WebGL glass orb that opens chapters of my life, and a Pokémon-style Pokédex of achievements, which also holds the doors to Beats and the photo portfolio.
 
 ## Pages
 
 | Route | Description |
 | --- | --- |
-| `/` | Black-and-red portfolio page. A swarm of 18 agent cursors scans the page on first load, then flies over it, selecting elements Figma-style; a toolbar counts layers visited and can tour, pause or dock the swarm. |
+| `/` | Black-and-red portfolio. The glowing orb is the agent core: 18 agent cursors circle it while the page is scanned, then fly out and select elements Figma-style. The toolbar counts layers visited and can tour the page, pause, or return the agents to the core. Clicking empty space gathers the swarm; clicking the core opens `/orb`. Also links to every room (trading cards for the projects and research sites, the Pokédex, Now, the orb, contact and the quick links). Press `` ` `` for the hidden terminal. |
 | `/orb` | A WebGL glass orb. Click it to browse seven chapters of my life (school years, studies, building, research, work, off duty, say hello). Two trading cards lead to the projects and research sites, and a red Pokédex button and a Contact button sit at the edges. |
 | `/agent` | Redirects to `/orb` |
 | `/research` | Redirects to [research.braunf.com](https://research.braunf.com), where the papers and the Mabushi Lab engineering work now live together |
@@ -60,7 +60,7 @@ npm run dev     # http://localhost:3000
 
 ## The home page (`/`)
 
-Content lives in `src/data/home.ts` (set `PORTRAIT` to `"/me.jpg"` to swap the red orb for a red duotone photo). `src/components/home/HomePage.tsx` lays out the page; `src/components/home/AgentSwarm.tsx` runs the cursors: any element with a `data-layer` attribute is something they can land on. The swarm is choreography, not a model. The loader shows once per session, and with `prefers-reduced-motion` the agents start docked. Fonts: Space Grotesk, JetBrains Mono, Permanent Marker.
+Content lives in `src/data/home.ts`. `src/components/home/HomePage.tsx` lays out the page; `src/components/home/AgentSwarm.tsx` runs the cursors: any element with a `data-layer` attribute is something they can land on. The swarm is choreography, not a model. The loader shows once per session, and with `prefers-reduced-motion` the agents start docked. Fonts: Space Grotesk, JetBrains Mono, Permanent Marker.
 
 ## The orb (`/orb`)
 

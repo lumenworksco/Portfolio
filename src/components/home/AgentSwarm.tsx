@@ -8,8 +8,9 @@
 // the DOM every frame, so React only re-renders the toolbar a few times a second.
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Pause, Play, PanelBottomClose, ScanSearch, Sparkles } from "lucide-react";
+import { Orbit, Pause, Play, ScanSearch, Sparkles } from "lucide-react";
 import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
+import Ball from "@/components/agent/Ball";
 
 const COLORS = [
   "#ff5a4e", "#ffb547", "#ffe066", "#7ee081", "#4fd1c5", "#5ab0ff", "#8b7bff", "#d77bff", "#ff7bc4",
@@ -36,6 +37,9 @@ interface Agent {
 }
 
 const SCAN_MS = 2600;
+/** Agents that draw a selection box around what they land on, and the box colours. */
+const LEADS = [0, 6, 12];
+const BOX_COLORS = ["#3d8bff", "#ff5a4e", "#59e3a8"];
 
 function Cursor({ color }: { color: string }) {
   return (
@@ -61,9 +65,9 @@ export default function AgentSwarm() {
   const [loaderGone, setLoaderGone] = useState(false);
 
   const nodes = useRef<(HTMLDivElement | null)[]>([]);
-  const boxRef = useRef<HTMLDivElement>(null);
-  const boxLabel = useRef<HTMLSpanElement>(null);
-  const boxName = useRef<HTMLSpanElement>(null);
+  const boxes = useRef<(HTMLDivElement | null)[]>([]);
+  const summon = useRef<{ x: number; y: number; until: number } | null>(null);
+  const [ripples, setRipples] = useState<{ id: number; x: number; y: number }[]>([]);
   const phaseRef = useRef<Phase>("scan");
   const pausedRef = useRef(false);
   const visited = useRef(new Set<Element>());
@@ -78,7 +82,6 @@ export default function AgentSwarm() {
   // Fewer agents on small screens; skip the loader for reduced motion or a repeat visit.
   useEffect(() => {
     const small = window.innerWidth < 720;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- read once from the window on mount
     setCount(small ? 9 : 18);
     let seen = false;
     try {
@@ -158,19 +161,36 @@ export default function AgentSwarm() {
         if (ph === "scan") {
           const dir = i % 2 ? 1 : -1;
           const ang = (i / agents.length) * Math.PI * 2 + t * 0.0016 * dir;
-          const r = 70 + 26 * Math.sin(t * 0.003 + i * 1.7);
+          const r = Math.min(W(), H()) * 0.17 + 22 * Math.sin(t * 0.003 + i * 1.7);
           tx = W() / 2 + Math.cos(ang) * r;
-          ty = H() / 2 - 20 + Math.sin(ang) * r * 0.9;
+          ty = H() / 2 - 40 + Math.sin(ang) * r * 0.9;
           a.x += (tx - a.x) * 0.2;
           a.y += (ty - a.y) * 0.2;
         } else if (ph === "dock") {
-          tx = W() - 36 - (i % 6) * 13;
-          ty = H() - 120 - Math.floor(i / 6) * 13;
+          const core = document.querySelector("[data-core]")?.getBoundingClientRect();
+          if (core && core.bottom > 60 && core.top < H() - 60) {
+            // Orbit the agent core.
+            const cx = core.left + core.width / 2;
+            const cy = core.top + core.height / 2;
+            const rad = Math.min(core.width, core.height) * (0.36 + (i % 3) * 0.05);
+            const ang = (i / agents.length) * Math.PI * 2 + t * 0.0009 * (i % 2 ? 1 : -1);
+            tx = cx + Math.cos(ang) * rad;
+            ty = cy + Math.sin(ang) * rad;
+          } else {
+            tx = W() - 36 - (i % 6) * 13;
+            ty = H() - 120 - Math.floor(i / 6) * 13;
+          }
           a.x += (tx - a.x) * 0.08;
           a.y += (ty - a.y) * 0.08;
         } else if (!pausedRef.current) {
-          if (!a.el || now > a.next || !a.el.isConnected) pick(a, now);
-          if (a.el) {
+          const sm = summon.current;
+          if (sm && now > sm.until) summon.current = null;
+          if (!sm && (!a.el || now > a.next || !a.el.isConnected)) pick(a, now);
+          if (sm) {
+            const ang = (i / agents.length) * Math.PI * 2 + t * 0.003;
+            tx = sm.x + Math.cos(ang) * (26 + (i % 3) * 12);
+            ty = sm.y + Math.sin(ang) * (26 + (i % 3) * 12);
+          } else if (a.el) {
             const r = a.el.getBoundingClientRect();
             if (r.bottom < 40 || r.top > H() - 60) pick(a, now);
             tx = r.left + a.fx * r.width;
@@ -188,25 +208,27 @@ export default function AgentSwarm() {
         if (n) n.style.transform = `translate3d(${a.x.toFixed(1)}px, ${a.y.toFixed(1)}px, 0)`;
       });
 
-      // Selection box follows the lead agent's element once it has arrived.
-      const lead = agents[0];
-      const box = boxRef.current;
-      if (box) {
+      // Selection boxes follow the lead agents' elements once they have arrived.
+      LEADS.forEach((li, bi) => {
+        const box = boxes.current[bi];
+        const lead = agents[li];
+        if (!box) return;
         const el = lead?.el;
-        const show = ph === "swarm" && !!el;
-        if (show && el) {
-          const r = el.getBoundingClientRect();
-          const near = Math.hypot(lead.x - (r.left + lead.fx * r.width), lead.y - (r.top + lead.fy * r.height)) < 60;
-          box.style.opacity = near ? "1" : "0";
-          box.style.transform = `translate3d(${r.left - 4}px, ${r.top - 4}px, 0)`;
-          box.style.width = `${r.width + 8}px`;
-          box.style.height = `${r.height + 8}px`;
-          if (boxLabel.current) boxLabel.current.textContent = `${Math.round(r.width)} × ${Math.round(r.height)}`;
-          if (boxName.current) boxName.current.textContent = (el as HTMLElement).dataset.layer || "layer";
-        } else {
+        if (ph !== "swarm" || !el || summon.current) {
           box.style.opacity = "0";
+          return;
         }
-      }
+        const r = el.getBoundingClientRect();
+        const near = Math.hypot(lead.x - (r.left + lead.fx * r.width), lead.y - (r.top + lead.fy * r.height)) < 60;
+        box.style.opacity = near ? "1" : "0";
+        box.style.transform = `translate3d(${r.left - 4}px, ${r.top - 4}px, 0)`;
+        box.style.width = `${r.width + 8}px`;
+        box.style.height = `${r.height + 8}px`;
+        const size = box.querySelector<HTMLElement>(".sw-box-size");
+        const name = box.querySelector<HTMLElement>(".sw-box-name");
+        if (size) size.textContent = `${Math.round(r.width)} × ${Math.round(r.height)}`;
+        if (name) name.textContent = (el as HTMLElement).dataset.layer || "layer";
+      });
       raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
@@ -220,6 +242,22 @@ export default function AgentSwarm() {
       start = 0;
     };
   }, [count]);
+
+  // Click anywhere that isn't a link or button: the swarm gathers around the click for a moment.
+  useEffect(() => {
+    if (reduced) return;
+    let id = 0;
+    const onDown = (e: PointerEvent) => {
+      if (phaseRef.current !== "swarm" || pausedRef.current) return;
+      if ((e.target as HTMLElement).closest("a, button, input, [role=tab]")) return;
+      summon.current = { x: e.clientX, y: e.clientY, until: performance.now() + 1600 };
+      const r = { id: id++, x: e.clientX, y: e.clientY };
+      setRipples((rs) => [...rs.slice(-3), r]);
+      window.setTimeout(() => setRipples((rs) => rs.filter((x) => x.id !== r.id)), 900);
+    };
+    window.addEventListener("pointerdown", onDown);
+    return () => window.removeEventListener("pointerdown", onDown);
+  }, [reduced]);
 
   // Tour: scroll the page slowly; any wheel, touch or key from the visitor takes over again.
   useEffect(() => {
@@ -250,7 +288,7 @@ export default function AgentSwarm() {
   }, [touring]);
 
   const status =
-    phase === "scan" ? "Scanning page…" : touring ? "Touring" : phase === "dock" ? "Docked" : paused ? "Paused" : "Exploring";
+    phase === "scan" ? "Scanning page…" : touring ? "Touring" : phase === "dock" ? "At the core" : paused ? "Paused" : "Exploring";
 
   const toggleDock = useCallback(() => {
     setPhase((p) => (p === "dock" ? "swarm" : "dock"));
@@ -263,19 +301,36 @@ export default function AgentSwarm() {
     <>
       {!loaderGone && (
         <div className="sw-loader" data-out={phase !== "scan" || undefined} aria-hidden="true">
-          <div className="sw-loader-core">FB</div>
+          <div className="sw-loader-core">
+            <Ball className="sw-loader-orb" />
+          </div>
+          <p className="sw-loader-text">
+            Scanning page<span>{layers.total ? ` · ${layers.total} layers found` : ""}</span>
+          </p>
         </div>
       )}
 
-      <div className="sw-layer" aria-hidden="true">
-        <div className="sw-box" ref={boxRef}>
-          <i data-c="tl" />
-          <i data-c="tr" />
-          <i data-c="bl" />
-          <i data-c="br" />
-          <span className="sw-box-name" ref={boxName} />
-          <span className="sw-box-size" ref={boxLabel} />
-        </div>
+      <div className="sw-layer" aria-hidden="true" hidden={reduced}>
+        {LEADS.map((li, bi) => (
+          <div
+            key={li}
+            className="sw-box"
+            style={{ ["--sel" as string]: BOX_COLORS[bi] } as React.CSSProperties}
+            ref={(n) => {
+              boxes.current[bi] = n;
+            }}
+          >
+            <i data-c="tl" />
+            <i data-c="tr" />
+            <i data-c="bl" />
+            <i data-c="br" />
+            <span className="sw-box-name" />
+            <span className="sw-box-size" />
+          </div>
+        ))}
+        {ripples.map((r) => (
+          <span key={r.id} className="sw-ripple" style={{ left: r.x, top: r.y }} />
+        ))}
         {Array.from({ length: count }, (_, i) => (
           <div
             key={i}
@@ -339,11 +394,12 @@ export default function AgentSwarm() {
           type="button"
           className="sw-icon"
           onClick={toggleDock}
-          aria-label={phase === "dock" ? "Release agents" : "Dock agents"}
+          aria-label={phase === "dock" ? "Release the agents" : "Return the agents to the core"}
+          title={phase === "dock" ? "Release the agents" : "Return to core"}
           aria-pressed={phase === "dock"}
           disabled={phase === "scan"}
         >
-          <PanelBottomClose size={14} />
+          <Orbit size={14} />
         </button>
       </div>
     </>

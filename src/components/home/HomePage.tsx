@@ -1,20 +1,25 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { achievements, POKEDEX_UPDATED_FALLBACK } from "@/data/achievements";
+import { useSeenAchievements } from "@/lib/useSeenAchievements";
+import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
 import { ArrowRight, ArrowUpRight, Check, Copy } from "lucide-react";
 import Ball from "@/components/agent/Ball";
-import type { Palette } from "@/data/lifeChapters";
 import AgentSwarm from "./AgentSwarm";
 import {
   ABOUT,
   CONTACT,
   FLAGSHIPS,
+  GUIDES,
   HERO,
   MATRIX,
   MATRIX_CATS,
   NOW,
   PATH,
-  PORTRAIT,
+  QUICK_LINKS,
   ROOMS,
   SECTIONS,
   type Flagship,
@@ -22,12 +27,65 @@ import {
   type Rich,
 } from "@/data/home";
 
-const RED: Palette = {
-  blue: [0.62, 0.06, 0.05],
-  peri: [1.0, 0.32, 0.24],
-  lav: [0.42, 0.03, 0.06],
-  peach: [1.0, 0.72, 0.58],
-};
+const DEX_TOTAL = achievements.length;
+const DEX_UPDATED = new Date(`${process.env.NEXT_PUBLIC_POKEDEX_UPDATED || POKEDEX_UPDATED_FALLBACK}T12:00:00Z`)
+  .toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" })
+  .toUpperCase();
+
+/** Counts a number up once it scrolls into view; text like "Top 50" keeps its prefix. */
+function CountUp({ value }: { value: string }) {
+  const reduced = usePrefersReducedMotion();
+  const m = value.match(/^(\D*)(\d+(?:\.\d+)?)(.*)$/);
+  const ref = useRef<HTMLSpanElement>(null);
+  const [shown, setShown] = useState(value);
+  useEffect(() => {
+    if (!m || reduced) return;
+    const el = ref.current;
+    if (!el) return;
+    const [, pre, num, post] = m;
+    const target = parseFloat(num);
+    const decimals = num.includes(".") ? num.split(".")[1].length : 0;
+    let raf = 0;
+    const io = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return;
+      io.disconnect();
+      const start = performance.now();
+      const step = (now: number) => {
+        const p = Math.min(1, (now - start) / 1100);
+        const eased = 1 - Math.pow(1 - p, 3);
+        setShown(`${pre}${(target * eased).toFixed(decimals)}${post}`);
+        if (p < 1) raf = requestAnimationFrame(step);
+      };
+      raf = requestAnimationFrame(step);
+    });
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      cancelAnimationFrame(raf);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once per value
+  }, [value, reduced]);
+  return <span ref={ref}>{shown}</span>;
+}
+
+function tiltCard(e: React.PointerEvent<HTMLElement>) {
+  if (e.pointerType === "touch") return;
+  const card = e.currentTarget.querySelector<HTMLElement>(".hp-tcard");
+  if (!card) return;
+  const r = card.getBoundingClientRect();
+  const x = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+  const y = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
+  card.style.setProperty("--rx", `${((0.5 - y) * 18).toFixed(2)}deg`);
+  card.style.setProperty("--ry", `${((x - 0.5) * 24).toFixed(2)}deg`);
+  card.style.setProperty("--mx", `${(x * 100).toFixed(1)}%`);
+  card.style.setProperty("--my", `${(y * 100).toFixed(1)}%`);
+}
+
+function resetCard(e: React.PointerEvent<HTMLElement>) {
+  const card = e.currentTarget.querySelector<HTMLElement>(".hp-tcard");
+  if (!card) return;
+  for (const v of ["--rx", "--ry", "--mx", "--my"]) card.style.removeProperty(v);
+}
 
 function RichText({ parts }: { parts: Rich }) {
   return (
@@ -47,6 +105,18 @@ function Marker({ index, id }: { index: number; id: string }) {
 
 export default function HomePage() {
   const [active, setActive] = useState<string>("top");
+  const router = useRouter();
+  const { seenCount } = useSeenAchievements();
+
+  // Backtick opens the hidden terminal, as on the old home page.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (e.key === "`" && !e.ctrlKey && !e.metaKey && !e.altKey && tag !== "INPUT" && tag !== "TEXTAREA") router.push("/terminal");
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [router]);
 
   useEffect(() => {
     const io = new IntersectionObserver(
@@ -67,6 +137,7 @@ export default function HomePage() {
       <div className="hp-grain" aria-hidden="true" />
       <AgentSwarm />
 
+      <div className="hp-gridlines" aria-hidden="true" />
       <nav className="hp-nav" aria-label="Main" data-layer="nav">
         <a href="#top" className="hp-nav-mark" aria-label="Back to top">
           FB
@@ -81,12 +152,16 @@ export default function HomePage() {
             </a>
           ))}
         </span>
-        <span className="hp-nav-status">
-          <i /> Available
-        </span>
-        <a className="hp-nav-cta" href="#contact">
+        <Link href="/pokedex/" className="hp-nav-dex" aria-label={`Pokédex, ${seenCount} of ${DEX_TOTAL} seen`}>
+          <span className="hp-nav-ball" aria-hidden="true" />
+          <span>Pokédex</span>
+          <b>
+            {String(seenCount).padStart(2, "0")}/{DEX_TOTAL}
+          </b>
+        </Link>
+        <Link className="hp-nav-cta" href="/contact/">
           Say hello
-        </a>
+        </Link>
       </nav>
 
       {/* ---------------- Hero ---------------- */}
@@ -117,27 +192,39 @@ export default function HomePage() {
                 Get in touch
               </a>
             </div>
+            <div className="hp-quick" aria-label="Other sites">
+              {QUICK_LINKS.map((l) => (
+                <a key={l.href} href={l.href} data-layer={`link/${l.label}`}>
+                  {l.label} <ArrowUpRight size={12} />
+                </a>
+              ))}
+            </div>
             <dl className="hp-stats">
               {HERO.stats.map((s) => (
                 <div key={s.label} data-layer={`stat/${s.label}`}>
                   <dt>{s.label}</dt>
-                  <dd>{s.value}</dd>
+                  <dd>
+                    <CountUp value={s.value} />
+                  </dd>
                 </div>
               ))}
             </dl>
           </div>
 
-          <figure className="hp-portrait" data-layer="portrait">
-            {PORTRAIT ? (
-              // eslint-disable-next-line @next/next/no-img-element -- static export, no image optimiser
-              <img src={PORTRAIT} alt="Florian Braun" />
-            ) : (
-              <Ball className="hp-orb" palette={RED} />
-            )}
-            <figcaption>
-              <i /> {HERO.badge}
-            </figcaption>
-          </figure>
+          <Link href="/orb/" className="hp-portrait hp-core" data-layer="agent-core" data-core="" aria-label="The agent core: open the orb and browse seven chapters of my life">
+            <Ball className="hp-orb" />
+            <span className="hp-brackets" aria-hidden="true" />
+            <span className="hp-core-top" aria-hidden="true">
+              <span>CORE_01</span>
+              <span>{HERO.badge}</span>
+            </span>
+            <span className="hp-core-cap">
+              <i /> Agent core · online
+            </span>
+            <span className="hp-core-hint" aria-hidden="true">
+              Click the core
+            </span>
+          </Link>
 
           <aside className="hp-now" aria-label="Right now">
             <p className="hp-now-head">
@@ -240,19 +327,105 @@ export default function HomePage() {
         {/* ---------------- Matrix ---------------- */}
         <Matrix />
 
+        {/* ---------------- Explore ---------------- */}
+        <section id="explore" className="hp-sec">
+          <Marker index={5} id="explore" />
+          <p className="hp-eyebrow" data-layer="eyebrow/explore">
+            Elsewhere on braunf.com
+          </p>
+          <h2 className="hp-h2" data-layer="title/explore">
+            Pick a Door
+          </h2>
+          <div className="hp-explore">
+            {GUIDES.map((g, i) => (
+              <a
+                key={g.id}
+                href={g.href}
+                className={`hp-guide hp-guide-${i ? "right" : "left"}`}
+                onPointerMove={tiltCard}
+                onPointerLeave={resetCard}
+                data-layer={`door/${g.title}`}
+              >
+                <span className="hp-tcard">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- static export, no image optimiser */}
+                  <img src={g.img} alt={g.alt} width={868} height={1212} draggable={false} loading="lazy" />
+                  <span className="hp-tcard-holo" aria-hidden="true" />
+                  <span className="hp-tcard-glare" aria-hidden="true" />
+                </span>
+                <span className="hp-guide-title">{g.title}</span>
+                <span className="hp-guide-cap">{g.caption}</span>
+                <span className="hp-guide-go">
+                  Enter <ArrowUpRight size={13} />
+                </span>
+              </a>
+            ))}
+            <div className="hp-doors">
+              <Link href="/pokedex/" className="hp-dex" data-layer="door/Pokédex">
+                <span className="hp-dex-ball" aria-hidden="true" />
+                <span className="hp-dex-body">
+                  <span className="hp-dex-title">POKéDEX</span>
+                  <span className="hp-dex-lcd">
+                    <span>
+                      SEEN {String(seenCount).padStart(2, "0")}/{DEX_TOTAL}
+                    </span>
+                    <span>UPD {DEX_UPDATED}</span>
+                  </span>
+                </span>
+                <span className="hp-dex-arrow" aria-hidden="true">
+                  ▸
+                </span>
+              </Link>
+              <Link href="/orb/" className="hp-door" data-layer="door/The orb">
+                <span className="hp-door-orb" aria-hidden="true" />
+                <span>
+                  <b>The orb</b>
+                  <span>Seven chapters of my life, in a glass sphere</span>
+                </span>
+                <ArrowUpRight size={16} />
+              </Link>
+              <Link href="/pokedex/#now" className="hp-door" data-layer="door/Now">
+                <span className="hp-door-live" aria-hidden="true" />
+                <span>
+                  <b>Now</b>
+                  <span>Live GitHub and Hugging Face activity</span>
+                </span>
+                <ArrowUpRight size={16} />
+              </Link>
+              <Link href="/contact/" className="hp-door" data-layer="door/Contact">
+                <span className="hp-door-mail" aria-hidden="true">
+                  ✉
+                </span>
+                <span>
+                  <b>Contact</b>
+                  <span>Say hello, plus every project link</span>
+                </span>
+                <ArrowUpRight size={16} />
+              </Link>
+            </div>
+          </div>
+        </section>
+
         {/* ---------------- Contact ---------------- */}
         <Contact />
       </main>
 
       <footer className="hp-foot">
         <nav aria-label="Elsewhere on braunf.com">
-          {ROOMS.map((r) => (
-            <a key={r.name} href={r.href}>
-              {r.name}
-            </a>
-          ))}
+          {ROOMS.map((r) =>
+            r.href.startsWith("/") ? (
+              <Link key={r.name} href={r.href}>
+                {r.name}
+              </Link>
+            ) : (
+              <a key={r.name} href={r.href}>
+                {r.name}
+              </a>
+            ),
+          )}
         </nav>
-        <p>© 2026 Florian Braun. Leuven, Belgium. Code under MIT.</p>
+        <p>
+          © 2026 Florian Braun. Leuven, Belgium. Press <kbd>`</kbd> for something hidden.
+        </p>
       </footer>
     </div>
   );
@@ -278,7 +451,9 @@ function FlagshipCard({ f }: { f: Flagship }) {
       <dl className="hp-tiles">
         {f.stats.map((s) => (
           <div key={s.label} data-layer={`metric/${s.label}`}>
-            <dd>{s.value}</dd>
+            <dd>
+              <CountUp value={s.value} />
+            </dd>
             <dt>{s.label}</dt>
           </div>
         ))}
@@ -376,7 +551,7 @@ function Contact() {
   const [copied, setCopied] = useState(false);
   return (
     <section id="contact" className="hp-sec hp-contact">
-      <Marker index={5} id="contact" />
+      <Marker index={6} id="contact" />
       <p className="hp-eyebrow" data-layer="eyebrow/contact">
         {CONTACT.eyebrow}
       </p>

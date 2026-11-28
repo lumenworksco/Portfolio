@@ -2,9 +2,6 @@
 // braunf.com (src/data/lifeChapters.ts, src/data/achievements.ts) and the linked sites.
 // Edit freely: the page lays itself out from this file.
 
-/** Set to "/me.jpg" (put the file in public/) to show a red duotone portrait instead of the orb. */
-export const PORTRAIT: string | null = null;
-
 export type Rich = { t: string; b?: boolean }[];
 
 export const HERO = {
@@ -40,6 +37,7 @@ export const SECTIONS = [
   { id: "builds", label: "Builds" },
   { id: "path", label: "Path" },
   { id: "matrix", label: "Matrix" },
+  { id: "explore", label: "Explore" },
   { id: "contact", label: "Contact" },
 ] as const;
 
@@ -194,12 +192,41 @@ export const CONTACT = {
   ],
 };
 
+/** The same quick links as the old home page. */
+export const QUICK_LINKS = [
+  { label: "CalmCampus", href: "https://cc.braunf.com" },
+  { label: "DataCamp", href: "https://data.braunf.com" },
+  { label: "Nihongo", href: "https://nihongo.braunf.com" },
+  { label: "Go", href: "https://go.braunf.com" },
+];
+
+/** The two trading cards that lead to the projects and research sites, as on the old home page. */
+export const GUIDES = [
+  {
+    id: "projects",
+    title: "Personal Projects",
+    caption: "Apps, tools and AI systems",
+    href: "https://projects.braunf.com",
+    img: "/cards/eevee-hd.webp",
+    alt: "Eevee ex, Special Art Rare",
+  },
+  {
+    id: "research",
+    title: "Research",
+    caption: "Papers and ESP32 hardware",
+    href: "https://research.braunf.com",
+    img: "/cards/reuniclus-hd.webp",
+    alt: "Reuniclus, Art Rare",
+  },
+];
+
+/** Footer links: every room of the site except the hidden terminal (press ` to open it). */
 export const ROOMS = [
   { name: "Pokédex", href: "/pokedex/" },
   { name: "Now", href: "/pokedex/#now" },
-  { name: "Terminal", href: "/terminal/" },
-  { name: "Beats", href: "/music/" },
   { name: "The orb", href: "/orb/" },
+  { name: "Contact", href: "/contact/" },
   { name: "Projects", href: "https://projects.braunf.com" },
-  { name: "Lab", href: "https://research.braunf.com" },
+  { name: "Research", href: "https://research.braunf.com" },
+  ...QUICK_LINKS.map((l) => ({ name: l.label, href: l.href })),
 ];
