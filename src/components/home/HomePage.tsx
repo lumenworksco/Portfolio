@@ -310,7 +310,7 @@ export default function HomePage() {
           </h2>
           <ol className="hp-path">
             {PATH.map((p) => (
-              <li key={p.when + p.title} data-live={p.live || undefined} data-layer={`path/${p.org}`}>
+              <li key={p.when + p.title} data-live={p.live || p.next || undefined} data-layer={`path/${p.org}`}>
                 <span className="hp-path-when">{p.when}</span>
                 <div>
                   <h3>
@@ -319,6 +319,7 @@ export default function HomePage() {
                   <p>{p.text}</p>
                 </div>
                 {p.live && <span className="hp-path-live">Active</span>}
+                {p.next && <span className="hp-path-live hp-path-next">Upcoming</span>}
               </li>
             ))}
           </ol>

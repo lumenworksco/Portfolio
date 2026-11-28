@@ -1932,3 +1932,8 @@
     animation: none;
   }
 }
+
+.hp-path-next {
+  color: #ffb547;
+  border-color: rgba(255, 181, 71, 0.45);
+}

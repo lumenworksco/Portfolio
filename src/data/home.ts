@@ -28,8 +28,8 @@ export const HERO = {
 /** The floating cards beside the portrait. */
 export const NOW = [
   { n: "01", title: "CalmCampus", text: "Co-founder & CTO. On-device student wellbeing.", tag: "Building" },
-  { n: "02", title: "University of Tsukuba", text: "Research student, NLP lab. Japanese pragmatics & LLM evaluation.", tag: "Research" },
-  { n: "03", title: "Velox V12", text: "6 live strategies, 18-stage signal pipeline.", tag: "Live" },
+  { n: "02", title: "Bubbly Doo", text: "Student Software Engineer.", tag: "Working" },
+  { n: "03", title: "Next: Accenture → Tsukuba", text: "AI & Data internship from Feb 2027, then the Utsuro NLP lab from Oct 2027.", tag: "Upcoming" },
 ];
 
 export const SECTIONS = [
@@ -55,11 +55,15 @@ export const ABOUT = {
       { t: " programme at UCLL, on the AI and data engineering track." },
     ],
     [
-      { t: "Since October 2026 I'm also a research student in an " },
-      { t: "NLP lab at the University of Tsukuba", b: true },
-      { t: ", ahead of a Master of Engineering there from April 2028. Alongside, I co-founded " },
+      { t: "Alongside my studies I co-founded " },
       { t: "CalmCampus", b: true },
-      { t: " and keep shipping my own apps and hardware under Lumen Studio." },
+      { t: ", work as a Student Software Engineer at " },
+      { t: "Bubbly Doo", b: true },
+      { t: " and keep shipping my own apps and hardware. Next: an AI & Data internship at " },
+      { t: "Accenture", b: true },
+      { t: " in February 2027, then the " },
+      { t: "NLP lab at the University of Tsukuba", b: true },
+      { t: " as a research student from October 2027, ahead of a Master of Engineering there from April 2028." },
     ],
   ] as Rich[],
   quote:
@@ -109,11 +113,11 @@ export const FLAGSHIPS: Flagship[] = [
     kicker: "Venture",
     title: "CalmCampus — On-Device Student Wellbeing",
     text:
-      "A privacy-first wellness companion for students. It notices when stress is building from on-device signals and a short daily check-in, then offers brief evidence-based exercises. Started in the KU Leuven KICK Challenge, with KU Leuven Stuvo.",
+      "A privacy-first wellness companion for students. It notices when stress is building from on-device signals and a short daily check-in, then offers brief evidence-based exercises. Developed in collaboration with KU Leuven KICK and Stuvo.",
     stats: [
       { value: "100%", label: "Data on device" },
       { value: "CTO", label: "Co-founder role" },
-      { value: "KICK", label: "KU Leuven programme" },
+      { value: "KICK", label: "With KU Leuven KICK & Stuvo" },
       { value: "iOS", label: "Native SwiftUI" },
     ],
     layersTitle: "Product layers",
@@ -147,11 +151,14 @@ export const FLAGSHIPS: Flagship[] = [
 ];
 
 export const PATH = [
-  { when: "Oct 2026 →", title: "Research student", org: "University of Tsukuba, NLP lab", text: "Japanese pragmatics and LLM evaluation, ahead of a Master of Engineering from April 2028.", live: true },
-  { when: "May 2026 →", title: "IT team", org: "NEXT Leuven", text: "Infrastructure and internal tooling for one of Belgium's largest student entrepreneurship organisations.", live: true },
+  { when: "Oct 2027 →", title: "Research student, then Master's", org: "University of Tsukuba, NLP lab", text: "Research student (研究生) in Prof. Utsuro's lab from October 2027, then the Master of Engineering in Intelligent and Mechanical Interaction Systems from April 2028.", next: true },
+  { when: "Feb 2027 →", title: "AI & Data intern", org: "Accenture, Brussels", text: "Management Consulting internship in AI & Data.", next: true },
+  { when: "Nov 2026 →", title: "Student Software Engineer", org: "Bubbly Doo", text: "Building software alongside my final year.", live: true },
+  { when: "May 2026 →", title: "Information Manager", org: "NEXT Leuven", text: "Part of the IT team at one of Belgium's largest student entrepreneurship organisations.", live: true },
   { when: "Feb 2026 →", title: "Co-founder & CTO", org: "CalmCampus", text: "Data strategy, the ML approach and a privacy-first architecture.", live: true },
+  { when: "Apr – Jun 2026", title: "Security Consultant", org: "i-Force, Brussels Airport", text: "Covert security testing." },
   { when: "2024 – 2027", title: "BASc Applied Computer Science", org: "UCLL, Leuven", text: "AI and data engineering track." },
-  { when: "2024 – 2026", title: "Social media → events → logistics", org: "Insignia, UCLL", text: "Now head of logistics for its Culture Fest." },
+  { when: "2024 – 2025", title: "Head of Events", org: "Insignia, UCLL", text: "Helped run events for UCLL's international student association." },
   { when: "2023 – 2024", title: "Computer science", org: "KU Leuven", text: "A first year of theory before moving to UCLL." },
   { when: "2012 – 2023", title: "European Baccalaureate", org: "European School of Luxembourg 1", text: "Founded and ran the IT club; head of IT for the pupils' committee." },
 ];
@@ -162,7 +169,7 @@ export type MatrixCat = (typeof MATRIX_CATS)[number];
 export const MATRIX: { cat: MatrixCat; kicker: string; title: string; text: string; chips: string[]; year?: string; href?: string }[] = [
   { cat: "AI & data", kicker: "Trading", title: "Velox", text: "Algorithmic trading system with a four-model ML ensemble.", chips: ["Python", "ML", "Docker"], href: "https://github.com/lumenworksco/-Velox" },
   { cat: "AI & data", kicker: "Dataset tooling", title: "Project Silkworm", text: "A pipeline for building preference datasets.", chips: ["LLMs", "Data"], href: "https://github.com/lumenworksco/-Project-Silkworm" },
-  { cat: "AI & data", kicker: "Credentials", title: "25 DataCamp credentials", text: "Including the Data Engineer and Data Scientist certifications.", chips: ["PyTorch", "LangChain", "NLP"], year: "2025–26", href: "https://data.braunf.com" },
+  { cat: "AI & data", kicker: "Credentials", title: "25 DataCamp credentials", text: "5 certifications, including Data Engineer and Data Scientist, and 20 courses.", chips: ["PyTorch", "LangChain", "NLP"], year: "2025–26", href: "https://data.braunf.com" },
   { cat: "Products", kicker: "Venture", title: "CalmCampus", text: "Privacy-first wellbeing companion for students.", chips: ["SwiftUI", "On-device"], year: "2026", href: "https://cc.braunf.com" },
   { cat: "Products", kicker: "Language", title: "Nihongo", text: "Offline Japanese learning app.", chips: ["Offline"], href: "https://nihongo.braunf.com" },
   { cat: "Products", kicker: "Game", title: "Go no Michi", text: "Go app with a Japanese interface and its own AI opponent.", chips: ["Game AI"], href: "https://go.braunf.com" },
@@ -175,15 +182,15 @@ export const MATRIX: { cat: MatrixCat; kicker: string; title: string; text: stri
   { cat: "Competitions", kicker: "Hackathon", title: "NeuroMedix", text: "Finalist: decoding EEG signals with machine learning.", chips: ["EEG", "ML"], year: "2026" },
   { cat: "Competitions", kicker: "24h hackathon", title: "Next Level Challenge", text: "AI investment app on the Claude API, scored 80/100.", chips: ["LLMs", "Fintech"], year: "2026" },
   { cat: "Competitions", kicker: "EU hackathon", title: "European Synbio Hackathon", text: "A nutrition app for the Agrifood track.", chips: ["Biotech"], year: "2024" },
-  { cat: "Leadership", kicker: "Student org", title: "NEXT Leuven IT team", text: "Infrastructure and internal tooling.", chips: ["Ops"], year: "2026" },
-  { cat: "Leadership", kicker: "Student org", title: "Insignia", text: "Social media, events, then logistics for the Culture Fest.", chips: ["Events"], year: "2024–26" },
+  { cat: "Leadership", kicker: "Student org", title: "NEXT Leuven", text: "Information Manager on the IT team.", chips: ["Ops"], year: "2026" },
+  { cat: "Leadership", kicker: "Student org", title: "Insignia", text: "Head of Events for UCLL's international student association.", chips: ["Events"], year: "2024–25" },
   { cat: "Leadership", kicker: "School", title: "ESL1 IT Club", text: "Founded and led the club: workshops and peer mentoring.", chips: ["Teaching"], year: "2022–23" },
 ];
 
 export const CONTACT = {
   eyebrow: "Direct connect",
   title: ["Let's Build Something", "Worth Shipping."],
-  text: "Open to research collaborations and engineering work, including internships.",
+  text: "Starting at Accenture in February 2027, and always open to research collaborations and new opportunities.",
   email: "contact@braunf.com",
   links: [
     { label: "github.com/lumenworksco", href: "https://github.com/lumenworksco" },
