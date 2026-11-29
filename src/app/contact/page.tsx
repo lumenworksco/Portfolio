@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowUpRight, ArrowRight, Copy, Check } from "lucide-react";
 import RoomShell from "@/components/room/RoomShell";
 import Giant from "@/components/room/Giant";
@@ -8,6 +8,7 @@ import { TypewriterText } from "@/components/room/Typewriter";
 import ChiptuneMusic from "@/components/ui/ChiptuneMusic";
 import { useMusicPref } from "@/lib/musicPref";
 import { playHoverBlip, playConfirmChime } from "@/lib/uiSfx";
+import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
 
 const EMAIL = "contact@braunf.com";
 
@@ -24,6 +25,15 @@ const SITES = [
   { label: "DataCamp", href: "https://data.braunf.com" },
 ];
 
+// The agents who wire the channels up, in the home page's cursor colours.
+const AGENTS = [
+  { name: "links", color: "#5ab0ff" },
+  { name: "data", color: "#ffb547" },
+  { name: "ship", color: "#d77bff" },
+];
+
+const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
+
 // ── Network map: a generated landmass with the three channels as nodes ────────
 const GW = 40;
 const GH = 30;
@@ -34,6 +44,17 @@ const NODES: Record<string, { x: number; y: number }> = {
   github: { x: 31, y: 7 },
 };
 const YOU = { x: 15, y: 24 };
+
+// Each channel has its own trace out of YOU (left, right, up), so none of them cross.
+const ROUTES: Record<string, { x: number; y: number }[]> = {
+  email: [YOU, { x: 9, y: 24 }, NODES.email],
+  linkedin: [YOU, { x: 24, y: 24 }, NODES.linkedin],
+  github: [YOU, { x: 15, y: 12 }, { x: 31, y: 12 }, NODES.github],
+};
+const px = (c: number) => c * CELL + CELL / 2;
+const routePath = (id: string) => ROUTES[id].map((p, i) => `${i ? "L" : "M"}${px(p.x)} ${px(p.y)}`).join(" ");
+const routeCells = (id: string) =>
+  ROUTES[id].slice(1).reduce((n, p, i) => n + Math.abs(p.x - ROUTES[id][i].x) + Math.abs(p.y - ROUTES[id][i].y), 0);
 
 function makeLand() {
   let seed = 11;
@@ -67,40 +88,114 @@ function makeLand() {
   return g;
 }
 
-const ROUTES: [string, string][] = [
-  ["you", "linkedin"],
-  ["linkedin", "email"],
-  ["linkedin", "github"],
-];
-const at = (id: string) => (id === "you" ? YOU : NODES[id]);
-const routePath = (a: string, b: string) => {
-  const p = at(a),
-    q = at(b);
-  return `M${p.x * CELL + 5} ${p.y * CELL + 5} H${q.x * CELL + 5} V${q.y * CELL + 5}`;
-};
+function Cursor({ color }: { color: string }) {
+  return (
+    <svg width="20" height="22" viewBox="0 0 20 22" aria-hidden="true">
+      <path
+        d="M2 1.5 L2 17.5 L6.6 13.4 L9.8 20.4 L12.9 19 L9.8 12.2 L16 12.2 Z"
+        fill={color}
+        stroke="rgba(0,0,0,0.65)"
+        strokeWidth="1.1"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
 
-function NetworkMap({ active, setActive }: { active: string | null; setActive: (id: string | null) => void }) {
-  const land = useMemo(() => makeLand(), []);
-  const cells = useMemo(() => {
-    const out: { x: number; y: number; shore: boolean }[] = [];
-    land.forEach((row, y) =>
+/** One packet fired down the email trace when the address is copied. */
+function Burst() {
+  const ref = useRef<SVGAnimateMotionElement>(null);
+  useLayoutEffect(() => {
+    ref.current?.beginElement();
+  }, []);
+  return (
+    <g className="ct-burst">
+      <rect x={-4} y={-4} width={8} height={8} rx={1} fill="#eef3ef">
+        <animateMotion ref={ref} dur="0.7s" begin="indefinite" fill="freeze" path={routePath("email")} />
+      </rect>
+    </g>
+  );
+}
+
+function NetworkMap({
+  active,
+  setActive,
+  wired,
+  reduced,
+  burst,
+  copied,
+  nodeRefs,
+  mapRef,
+}: {
+  active: string | null;
+  setActive: (id: string | null) => void;
+  wired: Set<string>;
+  reduced: boolean;
+  burst: number;
+  copied: boolean;
+  nodeRefs: React.RefObject<(Element | null)[]>;
+  mapRef: React.RefObject<HTMLDivElement | null>;
+}) {
+  const [cell, setCell] = useState<{ x: number; y: number } | null>(null);
+
+  // The land is drawn once; it rises outward from YOU when the map comes into view.
+  const land = useMemo(() => {
+    const g = makeLand();
+    const out: React.ReactNode[] = [];
+    g.forEach((row, y) =>
       row.forEach((v, x) => {
-        if (v) out.push({ x, y, shore: !land[y - 1]?.[x] || !land[y + 1]?.[x] || !row[x - 1] || !row[x + 1] });
+        if (!v) return;
+        const shore = !g[y - 1]?.[x] || !g[y + 1]?.[x] || !row[x - 1] || !row[x + 1];
+        const d = Math.hypot(x - YOU.x, y - YOU.y);
+        out.push(
+          <rect
+            key={`${x}-${y}`}
+            x={x * CELL + 1}
+            y={y * CELL + 1}
+            width={CELL - 2}
+            height={CELL - 2}
+            rx={1.5}
+            className="ct-cell"
+            style={{ animationDelay: `${Math.round(d * 16)}ms` }}
+            fill={shore ? "rgba(43,227,138,0.32)" : "rgba(43,227,138,0.13)"}
+          />,
+        );
       }),
     );
     return out;
-  }, [land]);
+  }, []);
+
+  const onMove = (e: React.PointerEvent<SVGSVGElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const x = Math.floor(((e.clientX - r.left) / r.width) * GW);
+    const y = Math.floor(((e.clientY - r.top) / r.height) * GH);
+    if (x < 0 || y < 0 || x >= GW || y >= GH) return;
+    if (!cell || cell.x !== x || cell.y !== y) setCell({ x, y });
+  };
+
   const hovered = CHANNELS.find((c) => c.id === active);
 
   return (
-    <div className="ct-map">
+    <div className="ct-map" ref={mapRef} data-state="sleep">
       <div className="ct-map-bar">
-        <span>Network map</span>
+        <span>
+          Network map
+          <span className="ct-map-xy" aria-hidden="true">
+            {cell ? `x${String(cell.x).padStart(2, "0")} y${String(cell.y).padStart(2, "0")}` : ""}
+          </span>
+        </span>
         <span className="ct-map-live">
           <i aria-hidden="true" /> 3 nodes online
         </span>
       </div>
-      <svg viewBox={`0 0 ${GW * CELL} ${GH * CELL}`} className="ct-map-svg" role="img" aria-label="Map with Email, LinkedIn and GitHub as nodes, connected to you">
+      <svg
+        viewBox={`0 0 ${GW * CELL} ${GH * CELL}`}
+        className="ct-map-svg"
+        role="img"
+        aria-label="Map with Email, LinkedIn and GitHub as nodes, each wired to you"
+        onPointerMove={onMove}
+        onPointerLeave={() => setCell(null)}
+      >
         <defs>
           <pattern id="ct-dots" width={CELL} height={CELL} patternUnits="userSpaceOnUse">
             <circle cx={CELL / 2} cy={CELL / 2} r={0.7} fill="rgba(255,255,255,0.09)" />
@@ -111,36 +206,48 @@ function NetworkMap({ active, setActive }: { active: string | null; setActive: (
           </radialGradient>
         </defs>
         <rect width={GW * CELL} height={GH * CELL} fill="url(#ct-dots)" />
-        {cells.map((c, i) => (
-          <rect
-            key={i}
-            x={c.x * CELL + 1}
-            y={c.y * CELL + 1}
-            width={CELL - 2}
-            height={CELL - 2}
-            rx={1.5}
-            fill={c.shore ? "rgba(43,227,138,0.32)" : "rgba(43,227,138,0.13)"}
-          />
-        ))}
-        <circle cx={YOU.x * CELL + 5} cy={YOU.y * CELL + 5} r={150} fill="url(#ct-sweep)" className="ct-ping" />
-        {ROUTES.map(([a, b]) => {
-          // Every node is reached through LinkedIn's junction, so the first leg lights for all of them.
-          const lit = !!active && (a === active || b === active || a === "you");
+        {land}
+        {cell && (
+          <rect x={cell.x * CELL + 0.5} y={cell.y * CELL + 0.5} width={CELL - 1} height={CELL - 1} rx={1.5} className="ct-hover-cell" />
+        )}
+        <circle cx={px(YOU.x)} cy={px(YOU.y)} r={150} fill="url(#ct-sweep)" className="ct-ping" />
+
+        {CHANNELS.map((c) => {
+          const d = routePath(c.id);
+          const on = wired.has(c.id);
+          const dur = routeCells(c.id) * 0.075;
           return (
-            <g key={a + b}>
-              <path d={routePath(a, b)} fill="none" stroke="rgba(43,227,138,0.25)" strokeWidth={2} />
-              <path d={routePath(a, b)} fill="none" stroke="#2be38a" strokeWidth={2} strokeDasharray="4 10" className="ct-flow" opacity={lit ? 1 : 0.55} />
+            <g key={c.id} className="ct-route" data-wired={on || undefined} data-on={active === c.id || undefined} data-dim={(active && active !== c.id) || undefined}>
+              <path d={d} className="ct-trace-base" />
+              <path d={d} className="ct-trace" pathLength={1} />
+              {on && !reduced && (
+                <g className="ct-packets">
+                  {[0, 1, 2].map((k) => (
+                    <rect key={k} x={-2} y={-2} width={4} height={4} fill="#2be38a">
+                      <animateMotion dur={`${dur}s`} begin={`${(-k * dur) / 3}s`} repeatCount="indefinite" path={d} />
+                    </rect>
+                  ))}
+                  <rect x={-1.5} y={-1.5} width={3} height={3} fill="#eef3ef" opacity={0.75}>
+                    <animateMotion dur={`${dur * 1.3}s`} begin="-0.4s" repeatCount="indefinite" keyPoints="1;0" keyTimes="0;1" calcMode="linear" path={d} />
+                  </rect>
+                </g>
+              )}
             </g>
           );
         })}
-        {CHANNELS.map((c) => {
+        {burst > 0 && !reduced && <Burst key={burst} />}
+
+        {CHANNELS.map((c, i) => {
           const n = NODES[c.id];
           const on = active === c.id;
-          const x = n.x * CELL + 5,
-            y = n.y * CELL + 5;
+          const x = px(n.x),
+            y = px(n.y);
           return (
             <a
               key={c.id}
+              ref={(el) => {
+                nodeRefs.current[i] = el;
+              }}
               href={c.href}
               {...(c.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
               aria-label={`${c.label}: ${c.value}`}
@@ -150,32 +257,48 @@ function NetworkMap({ active, setActive }: { active: string | null; setActive: (
               onBlur={() => setActive(null)}
               className="ct-node"
               data-on={on || undefined}
+              data-wired={wired.has(c.id) || undefined}
             >
               <rect x={x - 16} y={y - 16} width={32} height={32} fill="transparent" />
               <rect x={x - 11} y={y - 11} width={22} height={22} rx={3} className="ct-node-ring" />
               <rect x={x - 5} y={y - 5} width={10} height={10} rx={2} fill="#2be38a" />
-              <text x={x} y={y - 17} textAnchor="middle" className="ct-node-label">
-                {c.label.toUpperCase()}
+              <g className="ct-node-sel" aria-hidden="true">
+                <rect x={x - 15} y={y - 15} width={30} height={30} fill="none" stroke="#2be38a" strokeWidth={1} />
+                {[
+                  [-15, -15],
+                  [15, -15],
+                  [-15, 15],
+                  [15, 15],
+                ].map(([dx, dy]) => (
+                  <rect key={`${dx}${dy}`} x={x + dx - 2.5} y={y + dy - 2.5} width={5} height={5} fill="#fff" stroke="#2be38a" strokeWidth={0.8} />
+                ))}
+              </g>
+              <text x={x} y={y - 20} textAnchor="middle" className="ct-node-label">
+                {on ? `node/${c.id}` : c.label.toUpperCase()}
               </text>
             </a>
           );
         })}
-        <g transform={`translate(${YOU.x * CELL + 5} ${YOU.y * CELL + 5})`}>
+        <g transform={`translate(${px(YOU.x)} ${px(YOU.y)})`}>
           <circle r={12} className="ct-you-ring" />
           <path d="M0 -7 L7 0 L0 7 L-7 0 Z" fill="#eef3ef" />
-          <text y={22} textAnchor="middle" className="ct-node-label">
+          <text y={24} textAnchor="middle" className="ct-node-label">
             YOU
           </text>
         </g>
       </svg>
       <div className="ct-map-foot" aria-live="polite">
         <span>&gt;</span>
-        {hovered ? (
-          <>
-            route you → {hovered.label.toLowerCase()} · <b>{hovered.value}</b>
-          </>
+        {copied ? (
+          <span className="ct-map-msg">
+            packet sent · <b>{EMAIL}</b> copied to clipboard
+          </span>
+        ) : hovered ? (
+          <span className="ct-map-msg">
+            route you → {hovered.id} · {routeCells(hovered.id)} cells · <b>{hovered.value}</b>
+          </span>
         ) : (
-          "you are here · pick a node"
+          <span className="ct-map-msg">you are here · pick a node</span>
         )}
       </div>
     </div>
@@ -184,22 +307,159 @@ function NetworkMap({ active, setActive }: { active: string | null; setActive: (
 
 export default function ContactPage() {
   const [copied, setCopied] = useState(false);
+  const [burst, setBurst] = useState(0);
   const [active, setActive] = useState<string | null>(null);
+  const [wiredState, setWired] = useState<Set<string>>(() => new Set());
   const [musicOn, toggleMusic] = useMusicPref();
+  const reduced = usePrefersReducedMotion();
 
-  const copy = async () => {
+  const stageRef = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<HTMLDivElement>(null);
+  const rowRefs = useRef<(HTMLLIElement | null)[]>([]);
+  const linkRefs = useRef<(HTMLAnchorElement | null)[]>([]);
+  const nodeRefs = useRef<(Element | null)[]>([]);
+  const agentRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const boxRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const copiedTimer = useRef(0);
+
+  const wired = useMemo(() => (reduced ? new Set(CHANNELS.map((c) => c.id)) : wiredState), [reduced, wiredState]);
+  const wire = useCallback((id: string) => setWired((s) => (s.has(id) ? s : new Set(s).add(id))), []);
+
+  const copy = useCallback(async () => {
     try {
       await navigator.clipboard.writeText(EMAIL);
       playConfirmChime();
       setCopied(true);
-      setTimeout(() => setCopied(false), 2200);
+      setBurst((b) => b + 1);
+      window.clearTimeout(copiedTimer.current);
+      copiedTimer.current = window.setTimeout(() => setCopied(false), 2200);
     } catch {
       // Clipboard can be unavailable; the address is visible on the page.
     }
-  };
+  }, []);
+
+  useEffect(() => () => window.clearTimeout(copiedTimer.current), []);
+
+  // 1–3 pick a channel (which lights its node), C copies the address.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+      const t = e.target as HTMLElement | null;
+      if (t?.closest?.("input, textarea, select, [contenteditable='true']")) return;
+      const n = ["1", "2", "3"].indexOf(e.key);
+      if (n >= 0) {
+        e.preventDefault();
+        linkRefs.current[n]?.focus();
+      } else if (e.key === "c" || e.key === "C") {
+        copy();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [copy]);
+
+  // The map wakes (its land rises) when it scrolls into view. On a single column the
+  // agents never travel down to it, so it wires its own routes; on two columns this is
+  // only a fallback in case the agents didn't get to run.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const timers: number[] = [];
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (!e.isIntersecting) return;
+        io.disconnect();
+        map.dataset.state = "awake";
+        const wide = window.matchMedia("(min-width: 900px)").matches;
+        CHANNELS.forEach((c, i) => timers.push(window.setTimeout(() => wire(c.id), (wide ? 7000 : 700) + i * 380)));
+      },
+      { threshold: 0.35 },
+    );
+    io.observe(map);
+    return () => {
+      io.disconnect();
+      timers.forEach(clearTimeout);
+    };
+  }, [wire]);
+
+  // The agents: each flies in, selects its channel row, then carries it to the map and wires the node.
+  useEffect(() => {
+    if (reduced) return;
+    const stage = stageRef.current;
+    if (!stage) return;
+    let dead = false;
+    const anims: Animation[] = [];
+    const timers: number[] = [];
+    const sleep = (ms: number) => new Promise<void>((r) => timers.push(window.setTimeout(r, ms)));
+    const rel = (el: Element) => {
+      const r = el.getBoundingClientRect(),
+        s = stage.getBoundingClientRect();
+      return { x: r.left - s.left, y: r.top - s.top, w: r.width, h: r.height };
+    };
+    const track = (a: Animation) => {
+      anims.push(a);
+      return a.finished.then(
+        () => undefined,
+        () => undefined,
+      );
+    };
+    const move = (el: HTMLElement, a: { x: number; y: number }, b: { x: number; y: number }, ms: number) =>
+      track(el.animate([{ transform: `translate(${a.x}px, ${a.y}px)` }, { transform: `translate(${b.x}px, ${b.y}px)` }], { duration: ms, easing: EASE, fill: "forwards" }));
+    const fade = (el: HTMLElement, to: 0 | 1, ms: number) => track(el.animate([{ opacity: 1 - to }, { opacity: to }], { duration: ms, fill: "forwards" }));
+
+    const run = async (i: number) => {
+      await sleep(i * 560);
+      const cur = agentRefs.current[i],
+        box = boxRefs.current[i],
+        row = rowRefs.current[i];
+      if (dead || !cur || !box || !row) return;
+      const r = rel(row);
+      const maxX = stage.clientWidth - 70;
+      const from = { x: Math.min(maxX, r.x + r.w * (0.15 + i * 0.22)), y: -120 };
+      const at = { x: Math.min(maxX, r.x + r.w * 0.5 + i * 18), y: r.y + r.h * 0.62 };
+      fade(cur, 1, 200);
+      await move(cur, from, at, 850);
+      if (dead) return;
+      Object.assign(box.style, { left: `${r.x}px`, top: `${r.y}px`, width: `${r.w}px`, height: `${r.h}px` });
+      const size = box.querySelector(".ct-box-size");
+      if (size) size.textContent = `${Math.round(r.w)} × ${Math.round(r.h)}`;
+      await fade(box, 1, 180);
+      await sleep(650);
+      if (dead) return;
+      fade(box, 0, 320);
+      const node = nodeRefs.current[i];
+      if (window.matchMedia("(min-width: 900px)").matches && node) {
+        const n = rel(node);
+        await move(cur, at, { x: n.x + n.w / 2 - 3, y: n.y + n.h / 2 - 3 }, 950);
+        if (dead) return;
+        wire(CHANNELS[i].id);
+        await sleep(550);
+      }
+      if (!dead) fade(cur, 0, 380);
+    };
+
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (!e.isIntersecting) return;
+        io.disconnect();
+        sleep(1100).then(() => CHANNELS.forEach((_, i) => run(i)));
+      },
+      { threshold: 0.3 },
+    );
+    io.observe(stage);
+    return () => {
+      dead = true;
+      io.disconnect();
+      timers.forEach(clearTimeout);
+      anims.forEach((a) => a.cancel());
+    };
+  }, [reduced, wire]);
 
   return (
     <RoomShell room="contact" current="/contact/" tools={<ChiptuneMusic enabled={musicOn} onToggle={toggleMusic} />}>
+      <noscript>
+        <style>{`.ct-map[data-state="sleep"] .ct-cell { opacity: 1; }`}</style>
+      </noscript>
       <main className="rm-main">
         <p className="rm-marker">
           {"// "}ROOM_03 CONTACT <span>CHANNELS [03] · ALL OPEN</span>
@@ -221,78 +481,153 @@ export default function ContactPage() {
           </span>
         </p>
 
-        <div className="ct-grid">
-          <section aria-label="Ways to reach me">
-            <ul className="ct-rows">
-              {CHANNELS.map((c) => (
-                <li key={c.id} className="ct-row" data-on={active === c.id || undefined}>
-                  <a
-                    href={c.href}
-                    {...(c.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-                    onMouseEnter={() => {
-                      setActive(c.id);
-                      playHoverBlip();
+        <div className="ct-stage" ref={stageRef}>
+          <div className="ct-grid">
+            <section aria-label="Ways to reach me" className="ct-chan">
+              <ul className="ct-rows">
+                {CHANNELS.map((c, i) => (
+                  <li
+                    key={c.id}
+                    ref={(el) => {
+                      rowRefs.current[i] = el;
                     }}
-                    onMouseLeave={() => setActive(null)}
-                    onFocus={() => setActive(c.id)}
-                    onBlur={() => setActive(null)}
-                    className="ct-link"
+                    className="ct-row"
+                    data-on={active === c.id || undefined}
                   >
-                    <span className="rm-sel" aria-hidden="true">
-                      <i />
-                      <i />
-                      <i />
-                      <i />
-                      <span>channel/{c.id}</span>
-                    </span>
-                    <span className="ct-n">{c.n}</span>
-                    <span className="ct-body">
-                      <span className="ct-label">{c.label}</span>
-                      <span className="ct-value">
-                        {c.value.includes("@") ? (
-                          <>
-                            {c.value.split("@")[0]}@<wbr />
-                            {c.value.split("@")[1]}
-                          </>
-                        ) : (
-                          c.value
-                        )}
-                      </span>
-                    </span>
-                    <span className="ct-go" aria-hidden="true">
-                      {c.external ? <ArrowUpRight size={22} /> : <ArrowRight size={22} />}
-                    </span>
-                  </a>
-                  {c.id === "email" && (
-                    <button
-                      type="button"
-                      onClick={copy}
-                      className="ct-copy"
-                      data-done={copied || undefined}
-                      aria-label={copied ? "Email address copied" : "Copy email address"}
+                    <a
+                      ref={(el) => {
+                        linkRefs.current[i] = el;
+                      }}
+                      href={c.href}
+                      {...(c.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                      onMouseEnter={() => {
+                        setActive(c.id);
+                        playHoverBlip();
+                      }}
+                      onMouseLeave={() => setActive(null)}
+                      onFocus={() => setActive(c.id)}
+                      onBlur={() => setActive(null)}
+                      className="ct-link"
                     >
-                      {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
-                      {copied ? "Copied" : "Copy"}
-                    </button>
-                  )}
-                </li>
-              ))}
-            </ul>
-
-            <nav aria-label="Other sites" className="ct-sites">
-              <p>Or start with my work</p>
-              <div>
-                {SITES.map((s) => (
-                  <a key={s.href} href={s.href} onMouseEnter={playHoverBlip}>
-                    {s.label} <ArrowUpRight size={13} aria-hidden="true" />
-                  </a>
+                      <span className="rm-sel" aria-hidden="true">
+                        <i />
+                        <i />
+                        <i />
+                        <i />
+                        <span>channel/{c.id}</span>
+                      </span>
+                      <span className="ct-n">{c.n}</span>
+                      <span className="ct-body">
+                        <span className="ct-label">{c.label}</span>
+                        <span className="ct-value">
+                          {c.value.includes("@") ? (
+                            <>
+                              {c.value.split("@")[0]}@<wbr />
+                              {c.value.split("@")[1]}
+                            </>
+                          ) : (
+                            c.value
+                          )}
+                        </span>
+                      </span>
+                      <span className="ct-go" aria-hidden="true">
+                        {c.external ? <ArrowUpRight size={22} /> : <ArrowRight size={22} />}
+                      </span>
+                    </a>
+                    {c.id === "email" && (
+                      <button
+                        type="button"
+                        onClick={copy}
+                        className="ct-copy"
+                        data-done={copied || undefined}
+                        aria-label={copied ? "Email address copied" : "Copy email address"}
+                      >
+                        {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+                        {copied ? "Copied" : "Copy"}
+                      </button>
+                    )}
+                  </li>
                 ))}
-              </div>
-            </nav>
-          </section>
+              </ul>
+              <p className="ct-keys" aria-hidden="true">
+                <kbd>1</kbd>
+                <kbd>2</kbd>
+                <kbd>3</kbd> pick a channel <span>·</span> <kbd>C</kbd> copy the address
+              </p>
+            </section>
 
-          <NetworkMap active={active} setActive={setActive} />
+            <NetworkMap
+              active={active}
+              setActive={setActive}
+              wired={wired}
+              reduced={reduced}
+              burst={burst}
+              copied={copied}
+              nodeRefs={nodeRefs}
+              mapRef={mapRef}
+            />
+          </div>
+
+          <div className="ct-agents" aria-hidden="true">
+            {AGENTS.map((a, i) => (
+              <div
+                key={a.name}
+                className="ct-box"
+                style={{ ["--sel" as string]: a.color }}
+                ref={(el) => {
+                  boxRefs.current[i] = el;
+                }}
+              >
+                <i />
+                <i />
+                <i />
+                <i />
+                <span className="ct-box-name">
+                  {a.name} → channel/{CHANNELS[i].id}
+                </span>
+                <span className="ct-box-size" />
+              </div>
+            ))}
+            {AGENTS.map((a, i) => (
+              <div
+                key={a.name}
+                className="ct-agent"
+                ref={(el) => {
+                  agentRefs.current[i] = el;
+                }}
+              >
+                <Cursor color={a.color} />
+                <span className="ct-agent-tag" style={{ background: a.color }}>
+                  {a.name}
+                </span>
+              </div>
+            ))}
+          </div>
         </div>
+
+        <nav aria-label="Other sites" className="ct-sites">
+          <p className="ct-sites-head">
+            {"// "}ELSEWHERE <span>or start with my work</span>
+          </p>
+          <ul>
+            {SITES.map((s) => (
+              <li key={s.href}>
+                <a href={s.href} onMouseEnter={playHoverBlip}>
+                  <span className="rm-sel" aria-hidden="true">
+                    <i />
+                    <i />
+                    <i />
+                    <i />
+                    <span>site/{s.href.replace("https://", "").split(".")[0]}</span>
+                  </span>
+                  <span className="ct-site-domain">{s.href.replace("https://", "")}</span>
+                  <span className="ct-site-label">{s.label}</span>
+                  <ArrowUpRight size={16} aria-hidden="true" className="ct-site-go" />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
       </main>
     </RoomShell>
   );
