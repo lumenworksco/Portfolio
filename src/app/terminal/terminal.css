@@ -535,6 +535,27 @@
 @media (pointer: coarse) {
   .tm-input {
     font-size: 16px;
+    min-height: 40px;
+  }
+
+  .tm-prompt {
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+
+  .tm-chip,
+  .tm-exit,
+  .tm-go {
+    min-height: 40px;
+  }
+
+  .tm-go,
+  .tm-badge {
+    width: 40px;
+  }
+
+  .tm-badge {
+    height: 40px;
   }
 }
 
