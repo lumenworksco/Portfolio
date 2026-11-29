@@ -1268,6 +1268,76 @@
   }
 }
 
+/* Phones: chips and highlights stay readable. */
+@media (max-width: 760px) {
+  .dx-type,
+  .dx-hl {
+    font-size: 11.5px;
+  }
+
+  .dx-hl {
+    line-height: 1.4;
+  }
+
+  /* The filter row scrolls sideways; fade its right edge so it reads as more. */
+  .dx-filters {
+    margin-right: -20px;
+    padding-right: 20px;
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 56px), transparent);
+    mask-image: linear-gradient(90deg, #000 calc(100% - 56px), transparent);
+  }
+
+  .dx-filters::after {
+    content: "";
+    flex: none;
+    width: 36px;
+  }
+}
+
+/* Touch screens: every control at least 40px tall. Desktop is unchanged. */
+@media (pointer: coarse) {
+  .dx-filters button,
+  .dx-empty button,
+  .dx-modal-nav button {
+    min-height: 40px;
+  }
+
+  .dx-close {
+    width: 40px;
+    height: 40px;
+    top: 14px;
+    right: 14px;
+  }
+
+  .dx-credit {
+    align-items: center;
+    min-height: 40px;
+  }
+
+  .gh-head a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+  }
+
+  .gh-msg a {
+    display: inline-block;
+    padding: 10px 0;
+  }
+
+  .hf-list li {
+    min-height: 40px;
+    align-items: center;
+  }
+
+  /* The whole row is the link's tap area. */
+  .hf-list a::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .dx-tab-live i,
   .dx-live {
