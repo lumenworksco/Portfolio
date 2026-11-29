@@ -12,6 +12,10 @@
   align-items: stretch;
 }
 
+.ct-marker-meta {
+  white-space: nowrap;
+}
+
 /* ---------- Channels ---------- */
 
 .ct-chan {
@@ -734,6 +738,71 @@
   }
 }
 
+/* Phones: the address stays on one line. The copy button turns into an icon, and the
+   email row drops its arrow, since the copy button sits right next to it. */
+@media (max-width: 479px) {
+  .ct-value {
+    white-space: nowrap;
+    font-size: min(20px, calc((100vw - 160px) / 10));
+  }
+
+  .ct-go[data-has-copy] {
+    display: none;
+  }
+
+  .ct-copy {
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+  }
+
+  .ct-copy-txt {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 399px) {
+  .ct-sites ul {
+    grid-template-columns: 1fr;
+  }
+
+  .ct-sites li + li {
+    border-left: 0;
+    border-top: 1px solid var(--line-2);
+  }
+}
+
+/* Touch: every target at least 44px, and the map's small type a step up. */
+@media (pointer: coarse) {
+  .ct-copy {
+    min-height: 44px;
+  }
+
+  .ct-node-hit {
+    transform-box: fill-box;
+    transform-origin: center;
+    transform: scale(1.85);
+  }
+
+  .ct-map-foot {
+    font-size: 9px;
+  }
+
+  .ct-map-bar {
+    font-size: 10px;
+  }
+
+  .ct-label {
+    font-size: 10px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ct-ping,
   .ct-you-ring,
@@ -762,5 +831,14 @@
 
   .ct-agents {
     display: none;
+  }
+}
+
+/* The narrowest phones: keep the handheld's header and LCD line on one line each. */
+@media (max-width: 399px) {
+  .ct-map-bar,
+  .ct-map-foot {
+    font-size: 8px;
+    letter-spacing: 0.04em;
   }
 }

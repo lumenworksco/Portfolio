@@ -268,7 +268,7 @@ function NetworkMap({
                 data-on={on || undefined}
                 data-wired={wired.has(c.id) || undefined}
               >
-                <rect x={x - 16} y={y - 16} width={32} height={32} fill="transparent" />
+                <rect x={x - 16} y={y - 16} width={32} height={32} fill="transparent" className="ct-node-hit" />
                 <rect x={x - 8} y={y - 8} width={16} height={16} className="ct-node-ring" />
                 <rect x={x - 5} y={y - 5} width={10} height={10} fill={c.color} />
                 <g className="ct-node-sel" aria-hidden="true">
@@ -473,7 +473,7 @@ export default function ContactPage() {
       </noscript>
       <main className="rm-main">
         <p className="rm-marker">
-          {"// "}ROOM_03 CONTACT <span>CHANNELS [04] · ALL OPEN</span>
+          {"// "}ROOM_03 CONTACT <span className="ct-marker-meta">CHANNELS [04] · ALL OPEN</span>
         </p>
         <Giant fit={5.6} label="Let's talk">
           LET&apos;S TALK.
@@ -542,7 +542,7 @@ export default function ContactPage() {
                           )}
                         </span>
                       </span>
-                      <span className="ct-go" aria-hidden="true">
+                      <span className="ct-go" data-has-copy={c.id === "email" || undefined} aria-hidden="true">
                         {c.external ? <ArrowUpRight size={22} /> : <ArrowRight size={22} />}
                       </span>
                     </a>
@@ -555,7 +555,7 @@ export default function ContactPage() {
                         aria-label={copied ? "Email address copied" : "Copy email address"}
                       >
                         {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
-                        {copied ? "Copied" : "Copy"}
+                        <span className="ct-copy-txt">{copied ? "Copied" : "Copy"}</span>
                       </button>
                     )}
                   </li>
