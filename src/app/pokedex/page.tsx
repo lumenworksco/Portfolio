@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo, useSyncExternalStore } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef, useSyncExternalStore } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Search, Check, BookOpen, Radio, Flame, Brain, Leaf, Github } from "lucide-react";
+import { X, Search, Check, BookOpen, Radio, Flame, Brain, Leaf, Github, ChevronLeft, ChevronRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 import RoomShell from "@/components/room/RoomShell";
 import Giant from "@/components/room/Giant";
@@ -15,6 +15,7 @@ import {
   type Achievement,
   POKEDEX_UPDATED_FALLBACK,
   type Category,
+  type PokemonType,
 } from "@/data/achievements";
 import { useSeenAchievements } from "@/lib/useSeenAchievements";
 import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
@@ -49,6 +50,15 @@ const UPDATED_LABEL = new Date(`${UPDATED_ISO}T12:00:00Z`)
 // The number on each entry is its rank, most impressive first. The id stays stable so the
 // "seen" marks survive re-ordering.
 const DEX_NUMBER = new Map(achievements.map((a, i) => [a.id, String(i + 1).padStart(3, "0")]));
+
+// How often each type appears across the entries, most common first (for the readout bar).
+const TYPE_SPREAD = (() => {
+  const counts = new Map<PokemonType, number>();
+  for (const a of achievements) for (const t of a.types) counts.set(t, (counts.get(t) ?? 0) + 1);
+  return [...counts.entries()].sort((a, b) => b[1] - a[1]);
+})();
+const TYPE_TOTAL = TYPE_SPREAD.reduce((n, [, c]) => n + c, 0);
+const pad2 = (n: number) => String(n).padStart(2, "0");
 
 // ─── Filter categories ─────────────────────────────────────────────────────────
 const CATEGORIES: { id: Category | "all"; label: string }[] = [
@@ -110,8 +120,11 @@ function EntryCard({
       <button
         type="button"
         className="dx-card"
+        data-id={achievement.id}
+        data-no={no}
         data-seen={seen || undefined}
-        style={{ ["--t" as string]: tint(achievement.types[0]) }}
+        data-intro={playIn || undefined}
+        style={{ ["--t" as string]: tint(achievement.types[0]), ["--d" as string]: `${Math.min(index, 20) * 35}ms` }}
         onClick={() => {
           if (soundEnabled) playConfirmChime();
           onOpen();
@@ -151,21 +164,67 @@ function EntryCard({
 }
 
 // ─── Entry detail ──────────────────────────────────────────────────────────────
-function EntryModal({ achievement, onClose }: { achievement: Achievement; onClose: () => void }) {
+// Browsable with ← and → through the entries currently listed. Focus moves into the
+// dialog, Tab stays inside it, and closing hands focus back to the entry's card.
+function EntryModal({
+  achievement,
+  list,
+  onNavigate,
+  onClose,
+  reducedMotion,
+}: {
+  achievement: Achievement;
+  list: Achievement[];
+  onNavigate: (a: Achievement) => void;
+  onClose: () => void;
+  reducedMotion: boolean;
+}) {
   const Icon = achievement.icon;
   const no = DEX_NUMBER.get(achievement.id);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const pos = list.findIndex((a) => a.id === achievement.id);
+  const prev = pos > 0 ? list[pos - 1] : null;
+  const next = pos >= 0 && pos < list.length - 1 ? list[pos + 1] : null;
+  // Which entry to hand focus back to when the dialog closes.
+  const lastId = useRef(achievement.id);
+  useEffect(() => {
+    lastId.current = achievement.id;
+  }, [achievement.id]);
 
   useEffect(() => {
     document.body.style.overflow = "hidden";
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
+    dialogRef.current?.querySelector<HTMLElement>(".dx-close")?.focus();
     return () => {
       document.body.style.overflow = "";
-      window.removeEventListener("keydown", onKey);
+      document.querySelector<HTMLElement>(`.dx-card[data-id="${lastId.current}"]`)?.focus({ preventScroll: true });
     };
-  }, [onClose]);
+  }, []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+      else if (e.key === "ArrowLeft" && prev) onNavigate(prev);
+      else if (e.key === "ArrowRight" && next) onNavigate(next);
+      else if (e.key === "Tab" && dialogRef.current) {
+        const items = [...dialogRef.current.querySelectorAll<HTMLElement>("button:not([disabled]), a[href]")];
+        if (!items.length) return;
+        const first = items[0];
+        const last = items[items.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        } else if (!dialogRef.current.contains(document.activeElement)) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose, onNavigate, prev, next]);
 
   return (
     <motion.div
@@ -177,6 +236,7 @@ function EntryModal({ achievement, onClose }: { achievement: Achievement; onClos
       onClick={onClose}
     >
       <motion.div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-label={achievement.name}
@@ -199,34 +259,60 @@ function EntryModal({ achievement, onClose }: { achievement: Achievement; onClos
           <X size={14} />
         </button>
 
-        <p className="dx-modal-no">No.{no}</p>
-        <div className="dx-modal-head">
-          <span className="dx-modal-icon" aria-hidden="true">
-            <Icon size={30} />
-          </span>
-          <div>
-            <h2>{achievement.name}</h2>
-            <span className="dx-types">
-              {achievement.types.map((t) => (
-                <TypeChip key={t} type={t} />
-              ))}
+        <motion.div
+          key={achievement.id}
+          className="dx-modal-body"
+          initial={reducedMotion ? false : { opacity: 0, filter: "brightness(2)" }}
+          animate={{ opacity: 1, filter: "brightness(1)" }}
+          transition={{ duration: 0.25, ease: "easeOut" }}
+        >
+          <p className="dx-modal-no" aria-hidden="true">
+            No.{no}
+          </p>
+          <div className="dx-modal-head">
+            <span className="dx-modal-icon" aria-hidden="true">
+              <Icon size={30} />
             </span>
+            <div>
+              <h2>{achievement.name}</h2>
+              <span className="dx-types">
+                {achievement.types.map((t) => (
+                  <TypeChip key={t} type={t} />
+                ))}
+              </span>
+            </div>
           </div>
-        </div>
 
-        <dl className="dx-facts">
-          <div>
-            <dt>Org</dt>
-            <dd>{achievement.org}</dd>
-          </div>
-          <div>
-            <dt>When</dt>
-            <dd>{achievement.period}</dd>
-          </div>
-        </dl>
+          <dl className="dx-facts">
+            <div>
+              <dt>Org</dt>
+              <dd>{achievement.org}</dd>
+            </div>
+            <div>
+              <dt>When</dt>
+              <dd>{achievement.period}</dd>
+            </div>
+          </dl>
 
-        {achievement.highlight && <p className="dx-modal-hl">★ {achievement.highlight}</p>}
-        <p className="dx-modal-text">{achievement.detail}</p>
+          {achievement.highlight && <p className="dx-modal-hl">★ {achievement.highlight}</p>}
+          <p className="dx-modal-text">{achievement.detail}</p>
+        </motion.div>
+
+        {list.length > 1 && pos >= 0 && (
+          <nav className="dx-modal-nav" aria-label="Browse entries">
+            <button type="button" onClick={() => prev && onNavigate(prev)} disabled={!prev} aria-label={prev ? `Previous: ${prev.name}` : "Previous"}>
+              <ChevronLeft size={14} aria-hidden="true" />
+              <span aria-hidden="true">Prev</span>
+            </button>
+            <span className="dx-modal-pos" aria-live="polite">
+              {String(pos + 1).padStart(3, "0")} <i>/</i> {String(list.length).padStart(3, "0")}
+            </span>
+            <button type="button" onClick={() => next && onNavigate(next)} disabled={!next} aria-label={next ? `Next: ${next.name}` : "Next"}>
+              <span aria-hidden="true">Next</span>
+              <ChevronRight size={14} aria-hidden="true" />
+            </button>
+          </nav>
+        )}
       </motion.div>
     </motion.div>
   );
@@ -290,6 +376,13 @@ export default function PokedexPage() {
     [markSeen],
   );
   const handleClose = useCallback(() => setSelected(null), []);
+  const handleNavigate = useCallback(
+    (a: Achievement) => {
+      if (musicOn) playHoverBlip();
+      handleSelect(a);
+    },
+    [musicOn, handleSelect],
+  );
 
   // The sampler on the left edge opens Beats; the polaroids open the photo portfolio.
   const openBeats = useCallback(() => {
@@ -320,14 +413,14 @@ export default function PokedexPage() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
-      if (e.key === "/" && tag !== "INPUT" && tag !== "TEXTAREA" && tab === "dex") {
+      if (e.key === "/" && !e.metaKey && !e.ctrlKey && tag !== "INPUT" && tag !== "TEXTAREA" && tab === "dex" && !selected) {
         e.preventDefault();
         document.getElementById("dx-search")?.focus();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [tab]);
+  }, [tab, selected]);
 
   return (
     <RoomShell room="pokedex" current="/pokedex/" tools={<ChiptuneMusic enabled={musicOn} onToggle={toggleMusic} />}>
@@ -360,8 +453,11 @@ export default function PokedexPage() {
 
       <main className="rm-main">
         <p className="rm-marker">
-          {"// "}ROOM_01 POKEDEX <span>INDEX [{total} ENTRIES] · UPDATED </span>
-          <time dateTime={UPDATED_ISO}>{UPDATED_LABEL}</time>
+          {"// "}ROOM_01 POKEDEX{" "}
+          <span className="dx-marker-meta">
+            <span>INDEX [{total} ENTRIES] · UPDATED </span>
+            <time dateTime={UPDATED_ISO}>{UPDATED_LABEL}</time>
+          </span>
         </p>
         <Giant fit={4.02} label="Pokédex: achievements and what Florian is working on now">
           POKéDEX
@@ -388,6 +484,53 @@ export default function PokedexPage() {
             <span className="rm-caret" aria-hidden="true" />
           </span>
         </p>
+
+        {/* The readout: what is in the dex, counted from the entries themselves */}
+        <section className="dx-readout" aria-label="The Pokédex at a glance">
+          <dl className="dx-stats">
+            <div>
+              <dt>Entries</dt>
+              <dd>{pad2(total)}</dd>
+            </div>
+            <div>
+              <dt>Hackathons</dt>
+              <dd>{pad2(categoryCounts.hackathon ?? 0)}</dd>
+            </div>
+            <div>
+              <dt>Research</dt>
+              <dd>{pad2(categoryCounts.research ?? 0)}</dd>
+            </div>
+            <div>
+              <dt>Certs</dt>
+              <dd>{pad2(categoryCounts.cert ?? 0)}</dd>
+            </div>
+          </dl>
+          <div className="dx-spread">
+            <p className="dx-spread-label">
+              {"// "}TYPES <span>{TYPE_SPREAD.length} KINDS ACROSS {total} ENTRIES</span>
+            </p>
+            <div className="dx-spread-bar" aria-hidden="true">
+              {TYPE_SPREAD.map(([t, n], i) => (
+                <i
+                  key={t}
+                  style={{ ["--t" as string]: tint(t), flexGrow: n, ["--d" as string]: `${i * 70}ms` }}
+                  title={`${t}: ${n}`}
+                />
+              ))}
+            </div>
+            <ul className="dx-spread-key">
+              {TYPE_SPREAD.map(([t, n]) => (
+                <li key={t} style={{ ["--t" as string]: tint(t) }}>
+                  <i aria-hidden="true" />
+                  {t} <b>{n}</b>
+                </li>
+              ))}
+            </ul>
+            <p className="sr-only">
+              {TYPE_SPREAD.map(([t, n]) => `${t} ${Math.round((n / TYPE_TOTAL) * 100)}%`).join(", ")}
+            </p>
+          </div>
+        </section>
 
         {/* The two tabs */}
         <div role="tablist" aria-label="Pokédex sections" className="dx-tabs">
@@ -480,9 +623,22 @@ export default function PokedexPage() {
             </div>
 
             {filtered.length === 0 ? (
-              <p className="dx-empty">
-                <span>prof.braùn&gt;</span> No entry found for &ldquo;{query}&rdquo;. Try another search.
-              </p>
+              <div className="dx-empty">
+                <p>
+                  <span>prof.braùn&gt;</span> No entry found for &ldquo;{query}&rdquo;
+                  {filter !== "all" ? ` in ${CATEGORIES.find((c) => c.id === filter)?.label}` : ""}.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQuery("");
+                    setFilter("all");
+                    document.getElementById("dx-search")?.focus();
+                  }}
+                >
+                  Clear search
+                </button>
+              </div>
             ) : (
               <motion.div
                 key={filter}
@@ -544,7 +700,7 @@ export default function PokedexPage() {
               <HuggingFaceActivity />
             </LiveWindow>
 
-            <p className="dx-note">Activity refreshes on every visit. Focus updates whenever it changes.</p>
+            <p className="dx-note">Activity is fetched live and kept for 15 minutes. Focus updates whenever it changes.</p>
           </div>
         )}
 
@@ -554,7 +710,17 @@ export default function PokedexPage() {
         </a>
       </main>
 
-      <AnimatePresence>{selected && <EntryModal achievement={selected} onClose={handleClose} />}</AnimatePresence>
+      <AnimatePresence>
+        {selected && (
+          <EntryModal
+            achievement={selected}
+            list={filtered.some((a) => a.id === selected.id) ? filtered : achievements}
+            onNavigate={handleNavigate}
+            onClose={handleClose}
+            reducedMotion={reducedMotion}
+          />
+        )}
+      </AnimatePresence>
     </RoomShell>
   );
 }
