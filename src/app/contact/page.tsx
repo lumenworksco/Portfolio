@@ -13,16 +13,17 @@ import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
 const EMAIL = "contact@braunf.com";
 
 const CHANNELS = [
-  { id: "email", n: "01", label: "Email", value: EMAIL, href: `mailto:${EMAIL}`, external: false },
-  { id: "linkedin", n: "02", label: "LinkedIn", value: "in/braunflorian25", href: "https://www.linkedin.com/in/braunflorian25/", external: true },
-  { id: "github", n: "03", label: "GitHub", value: "lumenworksco", href: "https://github.com/lumenworksco", external: true },
+  { id: "email", n: "01", label: "Email", value: EMAIL, href: `mailto:${EMAIL}`, external: false, color: "#ff5a4e" },
+  { id: "linkedin", n: "02", label: "LinkedIn", value: "in/braunflorian25", href: "https://www.linkedin.com/in/braunflorian25/", external: true, color: "#5cc2ee" },
+  { id: "github", n: "03", label: "GitHub", value: "lumenworksco", href: "https://github.com/lumenworksco", external: true, color: "#6fdc7a" },
+  { id: "huggingface", n: "04", label: "Hugging Face", value: "hf.co/iPwnds", href: "https://huggingface.co/iPwnds", external: true, color: "#ffd21e" },
 ];
 
 const SITES = [
-  { label: "Personal Projects", href: "https://projects.braunf.com" },
-  { label: "Research", href: "https://research.braunf.com" },
-  { label: "CalmCampus", href: "https://cc.braunf.com" },
-  { label: "DataCamp", href: "https://data.braunf.com" },
+  { label: "Personal Projects", href: "https://projects.braunf.com", color: "#ff8a3d" },
+  { label: "Research", href: "https://research.braunf.com", color: "#f06ea0" },
+  { label: "CalmCampus", href: "https://cc.braunf.com", color: "#6fdc7a" },
+  { label: "DataCamp", href: "https://data.braunf.com", color: "#5cc2ee" },
 ];
 
 // The agents who wire the channels up, in the home page's cursor colours.
@@ -30,11 +31,12 @@ const AGENTS = [
   { name: "links", color: "#5ab0ff" },
   { name: "data", color: "#ffb547" },
   { name: "ship", color: "#d77bff" },
+  { name: "qa", color: "#4fd1c5" },
 ];
 
 const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 
-// ── Network map: a generated landmass with the three channels as nodes ────────
+// ── Network map: a generated retro landmass with the channels as towns ────────
 const GW = 40;
 const GH = 30;
 const CELL = 10;
@@ -42,14 +44,16 @@ const NODES: Record<string, { x: number; y: number }> = {
   email: { x: 9, y: 9 },
   linkedin: { x: 24, y: 17 },
   github: { x: 31, y: 7 },
+  huggingface: { x: 33, y: 22 },
 };
 const YOU = { x: 15, y: 24 };
 
-// Each channel has its own trace out of YOU (left, right, up), so none of them cross.
+// Each channel has its own trace out of YOU (left, right, up, down), so none of them cross.
 const ROUTES: Record<string, { x: number; y: number }[]> = {
   email: [YOU, { x: 9, y: 24 }, NODES.email],
   linkedin: [YOU, { x: 24, y: 24 }, NODES.linkedin],
   github: [YOU, { x: 15, y: 12 }, { x: 31, y: 12 }, NODES.github],
+  huggingface: [YOU, { x: 15, y: 27 }, { x: 33, y: 27 }, NODES.huggingface],
 };
 const px = (c: number) => c * CELL + CELL / 2;
 const routePath = (id: string) => ROUTES[id].map((p, i) => `${i ? "L" : "M"}${px(p.x)} ${px(p.y)}`).join(" ");
@@ -110,7 +114,7 @@ function Burst() {
   }, []);
   return (
     <g className="ct-burst">
-      <rect x={-4} y={-4} width={8} height={8} rx={1} fill="#eef3ef">
+      <rect x={-4} y={-4} width={8} height={8} fill="#f7f4e3" stroke="#1c1c1c" strokeWidth={1.5}>
         <animateMotion ref={ref} dur="0.7s" begin="indefinite" fill="freeze" path={routePath("email")} />
       </rect>
     </g>
@@ -150,14 +154,13 @@ function NetworkMap({
         out.push(
           <rect
             key={`${x}-${y}`}
-            x={x * CELL + 1}
-            y={y * CELL + 1}
-            width={CELL - 2}
-            height={CELL - 2}
-            rx={1.5}
+            x={x * CELL + 0.5}
+            y={y * CELL + 0.5}
+            width={CELL - 1}
+            height={CELL - 1}
             className="ct-cell"
             style={{ animationDelay: `${Math.round(d * 16)}ms` }}
-            fill={shore ? "rgba(43,227,138,0.32)" : "rgba(43,227,138,0.13)"}
+            fill={shore ? "#7fc15a" : "#5aa845"}
           />,
         );
       }),
@@ -185,108 +188,116 @@ function NetworkMap({
           </span>
         </span>
         <span className="ct-map-live">
-          <i aria-hidden="true" /> 3 nodes online
+          <i aria-hidden="true" /> {CHANNELS.length} nodes online
         </span>
       </div>
-      <svg
-        viewBox={`0 0 ${GW * CELL} ${GH * CELL}`}
-        className="ct-map-svg"
-        role="img"
-        aria-label="Map with Email, LinkedIn and GitHub as nodes, each wired to you"
-        onPointerMove={onMove}
-        onPointerLeave={() => setCell(null)}
-      >
-        <defs>
-          <pattern id="ct-dots" width={CELL} height={CELL} patternUnits="userSpaceOnUse">
-            <circle cx={CELL / 2} cy={CELL / 2} r={0.7} fill="rgba(255,255,255,0.09)" />
-          </pattern>
-          <radialGradient id="ct-sweep" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="rgba(43,227,138,0.16)" />
-            <stop offset="100%" stopColor="rgba(43,227,138,0)" />
-          </radialGradient>
-        </defs>
-        <rect width={GW * CELL} height={GH * CELL} fill="url(#ct-dots)" />
-        {land}
-        {cell && (
-          <rect x={cell.x * CELL + 0.5} y={cell.y * CELL + 0.5} width={CELL - 1} height={CELL - 1} rx={1.5} className="ct-hover-cell" />
-        )}
-        <circle cx={px(YOU.x)} cy={px(YOU.y)} r={150} fill="url(#ct-sweep)" className="ct-ping" />
+      <div className="ct-map-screen">
+        <svg
+          viewBox={`0 0 ${GW * CELL} ${GH * CELL}`}
+          className="ct-map-svg"
+          role="img"
+          aria-label={`Map with ${CHANNELS.map((c) => c.label).join(", ")} as towns, each wired to you`}
+          onPointerMove={onMove}
+          onPointerLeave={() => setCell(null)}
+        >
+          <defs>
+            <radialGradient id="ct-sweep" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor="rgba(255,255,255,0.28)" />
+              <stop offset="100%" stopColor="rgba(255,255,255,0)" />
+            </radialGradient>
+            {CHANNELS.map((c) => (
+              <mask key={c.id} id={`ct-m-${c.id}`} maskUnits="userSpaceOnUse" x={0} y={0} width={GW * CELL} height={GH * CELL}>
+                <path d={routePath(c.id)} className="ct-trace-mask" pathLength={1} data-wired={wired.has(c.id) || active === c.id || undefined} />
+              </mask>
+            ))}
+          </defs>
+          {Array.from({ length: GH }, (_, y) => (
+            <rect key={y} x={0} y={y * CELL} width={GW * CELL} height={CELL} fill={y % 2 ? "#2f74bd" : "#2b6cb0"} />
+          ))}
+          {land}
+          {cell && <rect x={cell.x * CELL} y={cell.y * CELL} width={CELL} height={CELL} className="ct-hover-cell" />}
+          <circle cx={px(YOU.x)} cy={px(YOU.y)} r={150} fill="url(#ct-sweep)" className="ct-ping" />
 
-        {CHANNELS.map((c) => {
-          const d = routePath(c.id);
-          const on = wired.has(c.id);
-          const dur = routeCells(c.id) * 0.075;
-          return (
-            <g key={c.id} className="ct-route" data-wired={on || undefined} data-on={active === c.id || undefined} data-dim={(active && active !== c.id) || undefined}>
-              <path d={d} className="ct-trace-base" />
-              <path d={d} className="ct-trace" pathLength={1} />
-              {on && !reduced && (
-                <g className="ct-packets">
-                  {[0, 1, 2].map((k) => (
-                    <rect key={k} x={-2} y={-2} width={4} height={4} fill="#2be38a">
-                      <animateMotion dur={`${dur}s`} begin={`${(-k * dur) / 3}s`} repeatCount="indefinite" path={d} />
-                    </rect>
-                  ))}
-                  <rect x={-1.5} y={-1.5} width={3} height={3} fill="#eef3ef" opacity={0.75}>
-                    <animateMotion dur={`${dur * 1.3}s`} begin="-0.4s" repeatCount="indefinite" keyPoints="1;0" keyTimes="0;1" calcMode="linear" path={d} />
-                  </rect>
+          {CHANNELS.map((c) => {
+            const d = routePath(c.id);
+            const on = wired.has(c.id);
+            const dur = routeCells(c.id) * 0.075;
+            return (
+              <g key={c.id} className="ct-route" data-wired={on || undefined} data-on={active === c.id || undefined} data-dim={(active && active !== c.id) || undefined}>
+                <path d={d} className="ct-trace-base" />
+                <g mask={`url(#ct-m-${c.id})`}>
+                  <path d={d} className="ct-trace-case" />
+                  <path d={d} className="ct-trace" />
                 </g>
-              )}
-            </g>
-          );
-        })}
-        {burst > 0 && !reduced && <Burst key={burst} />}
-
-        {CHANNELS.map((c, i) => {
-          const n = NODES[c.id];
-          const on = active === c.id;
-          const x = px(n.x),
-            y = px(n.y);
-          return (
-            <a
-              key={c.id}
-              ref={(el) => {
-                nodeRefs.current[i] = el;
-              }}
-              href={c.href}
-              {...(c.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-              aria-label={`${c.label}: ${c.value}`}
-              onMouseEnter={() => setActive(c.id)}
-              onMouseLeave={() => setActive(null)}
-              onFocus={() => setActive(c.id)}
-              onBlur={() => setActive(null)}
-              className="ct-node"
-              data-on={on || undefined}
-              data-wired={wired.has(c.id) || undefined}
-            >
-              <rect x={x - 16} y={y - 16} width={32} height={32} fill="transparent" />
-              <rect x={x - 11} y={y - 11} width={22} height={22} rx={3} className="ct-node-ring" />
-              <rect x={x - 5} y={y - 5} width={10} height={10} rx={2} fill="#2be38a" />
-              <g className="ct-node-sel" aria-hidden="true">
-                <rect x={x - 15} y={y - 15} width={30} height={30} fill="none" stroke="#2be38a" strokeWidth={1} />
-                {[
-                  [-15, -15],
-                  [15, -15],
-                  [-15, 15],
-                  [15, 15],
-                ].map(([dx, dy]) => (
-                  <rect key={`${dx}${dy}`} x={x + dx - 2.5} y={y + dy - 2.5} width={5} height={5} fill="#fff" stroke="#2be38a" strokeWidth={0.8} />
-                ))}
+                {on && !reduced && (
+                  <g className="ct-packets">
+                    {[0, 1, 2].map((k) => (
+                      <rect key={k} x={-3} y={-3} width={6} height={6} fill={c.color} stroke="#1c1c1c" strokeWidth={1.2}>
+                        <animateMotion dur={`${dur}s`} begin={`${(-k * dur) / 3}s`} repeatCount="indefinite" path={d} />
+                      </rect>
+                    ))}
+                    <rect x={-2} y={-2} width={4} height={4} fill="#f7f4e3" stroke="#1c1c1c" strokeWidth={1}>
+                      <animateMotion dur={`${dur * 1.3}s`} begin="-0.4s" repeatCount="indefinite" keyPoints="1;0" keyTimes="0;1" calcMode="linear" path={d} />
+                    </rect>
+                  </g>
+                )}
               </g>
-              <text x={x} y={y - 20} textAnchor="middle" className="ct-node-label">
-                {on ? `node/${c.id}` : c.label.toUpperCase()}
-              </text>
-            </a>
-          );
-        })}
-        <g transform={`translate(${px(YOU.x)} ${px(YOU.y)})`}>
-          <circle r={12} className="ct-you-ring" />
-          <path d="M0 -7 L7 0 L0 7 L-7 0 Z" fill="#eef3ef" />
-          <text y={24} textAnchor="middle" className="ct-node-label">
-            YOU
-          </text>
-        </g>
-      </svg>
+            );
+          })}
+          {burst > 0 && !reduced && <Burst key={burst} />}
+
+          {CHANNELS.map((c, i) => {
+            const n = NODES[c.id];
+            const on = active === c.id;
+            const x = px(n.x),
+              y = px(n.y);
+            return (
+              <a
+                key={c.id}
+                ref={(el) => {
+                  nodeRefs.current[i] = el;
+                }}
+                href={c.href}
+                {...(c.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                aria-label={`${c.label}: ${c.value}`}
+                onMouseEnter={() => setActive(c.id)}
+                onMouseLeave={() => setActive(null)}
+                onFocus={() => setActive(c.id)}
+                onBlur={() => setActive(null)}
+                className="ct-node"
+                data-on={on || undefined}
+                data-wired={wired.has(c.id) || undefined}
+              >
+                <rect x={x - 16} y={y - 16} width={32} height={32} fill="transparent" />
+                <rect x={x - 8} y={y - 8} width={16} height={16} className="ct-node-ring" />
+                <rect x={x - 5} y={y - 5} width={10} height={10} fill={c.color} />
+                <g className="ct-node-sel" aria-hidden="true">
+                  <rect x={x - 14} y={y - 14} width={28} height={28} fill="none" stroke="#fff" strokeWidth={1.2} />
+                  {[
+                    [-14, -14],
+                    [14, -14],
+                    [-14, 14],
+                    [14, 14],
+                  ].map(([dx, dy]) => (
+                    <rect key={`${dx}${dy}`} x={x + dx - 3} y={y + dy - 3} width={6} height={6} fill="#fff" stroke="#1c1c1c" strokeWidth={1} />
+                  ))}
+                </g>
+                <text x={x} y={y - 19} textAnchor="middle" className="ct-node-label">
+                  {c.label.toUpperCase()}
+                </text>
+              </a>
+            );
+          })}
+          <g transform={`translate(${px(YOU.x)} ${px(YOU.y)})`}>
+            <circle r={13} className="ct-you-ring" />
+            <path d="M0 -9 L9 0 L0 9 L-9 0 Z" fill="#e3342f" stroke="#1c1c1c" strokeWidth={2} />
+            <circle r={2.5} fill="#fff" />
+            <text y={25} textAnchor="middle" className="ct-node-label">
+              YOU
+            </text>
+          </g>
+        </svg>
+      </div>
       <div className="ct-map-foot" aria-live="polite">
         <span>&gt;</span>
         {copied ? (
@@ -340,13 +351,13 @@ export default function ContactPage() {
 
   useEffect(() => () => window.clearTimeout(copiedTimer.current), []);
 
-  // 1–3 pick a channel (which lights its node), C copies the address.
+  // 1–4 pick a channel (which lights its node), C copies the address.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
       const t = e.target as HTMLElement | null;
       if (t?.closest?.("input, textarea, select, [contenteditable='true']")) return;
-      const n = ["1", "2", "3"].indexOf(e.key);
+      const n = ["1", "2", "3", "4"].indexOf(e.key);
       if (n >= 0) {
         e.preventDefault();
         linkRefs.current[n]?.focus();
@@ -462,7 +473,7 @@ export default function ContactPage() {
       </noscript>
       <main className="rm-main">
         <p className="rm-marker">
-          {"// "}ROOM_03 CONTACT <span>CHANNELS [03] · ALL OPEN</span>
+          {"// "}ROOM_03 CONTACT <span>CHANNELS [04] · ALL OPEN</span>
         </p>
         <Giant fit={5.6} label="Let's talk">
           LET&apos;S TALK.
@@ -492,6 +503,7 @@ export default function ContactPage() {
                       rowRefs.current[i] = el;
                     }}
                     className="ct-row"
+                    style={{ ["--c" as string]: c.color }}
                     data-on={active === c.id || undefined}
                   >
                     <a
@@ -552,7 +564,8 @@ export default function ContactPage() {
               <p className="ct-keys" aria-hidden="true">
                 <kbd>1</kbd>
                 <kbd>2</kbd>
-                <kbd>3</kbd> pick a channel <span>·</span> <kbd>C</kbd> copy the address
+                <kbd>3</kbd>
+                <kbd>4</kbd> pick a channel <span>·</span> <kbd>C</kbd> copy the address
               </p>
             </section>
 
@@ -611,7 +624,7 @@ export default function ContactPage() {
           </p>
           <ul>
             {SITES.map((s) => (
-              <li key={s.href}>
+              <li key={s.href} style={{ ["--c" as string]: s.color }}>
                 <a href={s.href} onMouseEnter={playHoverBlip}>
                   <span className="rm-sel" aria-hidden="true">
                     <i />
