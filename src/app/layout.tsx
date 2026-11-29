@@ -84,6 +84,9 @@ export const metadata: Metadata = {
     images: ["/og.jpg"],
   },
   robots: { index: true, follow: true },
+  // Each page names its own address as the original, so copies (with or without the
+  // trailing slash, or on a preview URL) count as the same page.
+  alternates: { canonical: "./" },
   // Send the full address (not just the origin) to the sites it links to, so their back button can return here.
   referrer: "no-referrer-when-downgrade",
 };

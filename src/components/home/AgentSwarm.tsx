@@ -90,6 +90,7 @@ export default function AgentSwarm() {
   const [ripples, setRipples] = useState<{ id: number; x: number; y: number }[]>([]);
   const [wires, setWires] = useState<Wire[]>([]);
   const scanCount = useRef<HTMLSpanElement>(null);
+  const bar = useRef<HTMLDivElement>(null);
 
   const nodes = useRef<(HTMLDivElement | null)[]>([]);
   const carets = useRef<(HTMLDivElement | null)[]>([]);
@@ -539,6 +540,34 @@ export default function AgentSwarm() {
     };
   }, [touring]);
 
+  // On a phone the toolbar would cover the last lines of whatever is being read: it
+  // tucks away while scrolling down and comes back on the way up, at the top and at
+  // the end of the page. The CSS only acts on it at phone widths, and never mid-tour.
+  useEffect(() => {
+    const el = bar.current;
+    if (!el) return;
+    let last = window.scrollY;
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const y = window.scrollY;
+      const atEnd = y + window.innerHeight >= document.documentElement.scrollHeight - 80;
+      if (touring || y < 120 || atEnd || y < last - 6) delete el.dataset.tuck;
+      else if (y > last + 6) el.dataset.tuck = "";
+      if (Math.abs(y - last) > 6) last = y;
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      cancelAnimationFrame(raf);
+      delete el.dataset.tuck;
+    };
+  }, [touring]);
+
   const allDone = stats.total > 0 && stats.done >= stats.total;
 
   // How long the agents took, unless the page was finished for them.
@@ -645,7 +674,7 @@ export default function AgentSwarm() {
         ))}
       </div>
 
-      <div className="sw-bar" role="toolbar" aria-label="Agent swarm">
+      <div className="sw-bar" role="toolbar" aria-label="Agent swarm" ref={bar}>
         <div className="sw-avatars" aria-hidden="true">
           {COLORS.slice(0, 4).map((c) => (
             <span key={c} style={{ background: c }} />
@@ -655,9 +684,11 @@ export default function AgentSwarm() {
           <b>{count}</b> agents
         </span>
         <span className="sw-sep" />
-        <span className="sw-count">
-          <b>{stats.done}</b> / {stats.total} written
-        </span>
+        {stats.total > 0 && (
+          <span className="sw-count">
+            <b>{stats.done}</b> / {stats.total} written
+          </span>
+        )}
         <span className="sw-progress" aria-hidden="true">
           <span style={{ width: `${pct}%` }} />
         </span>

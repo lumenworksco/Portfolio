@@ -2146,6 +2146,115 @@
   }
 }
 
+/* Touch screens: every control at least 40px tall, the size a thumb hits without aiming. */
+@media (pointer: coarse) {
+  .hp-nav-mark,
+  .hp-nav-menu {
+    min-width: 40px;
+    min-height: 40px;
+  }
+
+  .hp-nav-name,
+  .hp-nav-dex,
+  .hp-nav-cta {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+  }
+
+  .hp-quick a,
+  .hp-tabs button,
+  .hp-filters button,
+  .hp-flag-link {
+    min-height: 40px;
+  }
+
+  .hp-flag-link {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .hp-email {
+    display: inline-block;
+    padding: 9px 0 7px;
+  }
+
+  .hp-contact-links {
+    gap: 0 26px;
+  }
+
+  .hp-contact-links a,
+  .hp-foot a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+  }
+
+  .hp-foot nav {
+    gap: 0 20px;
+  }
+
+  .sw-bar button {
+    min-height: 40px;
+  }
+
+  .sw-bar .sw-icon {
+    min-width: 40px;
+    justify-content: center;
+  }
+}
+
+/* Phones: tighter rhythm between sections, readable labels, and the agents' toolbar
+   tucks away while reading down the page and comes back when scrolling up. */
+@media (max-width: 760px) {
+  .hp-sec {
+    padding-top: 76px;
+  }
+
+  .hp-marker {
+    margin-bottom: 28px !important;
+  }
+
+  .hp-foot {
+    margin-top: 64px;
+    padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .hp-chip-red,
+  .hp-path-live {
+    font-size: 11.5px;
+  }
+
+  /* The matrix is a long single column here: compact cells keep it scannable. */
+  .hp-grid li > a,
+  .hp-grid li > div {
+    padding: 16px 18px 15px;
+  }
+
+  .hp-grid h3 {
+    margin-top: 10px;
+    font-size: 18px;
+  }
+
+  .hp-cell-arrow {
+    top: 46px;
+    right: 16px;
+  }
+
+  .sw-bar {
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    transition:
+      transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.25s;
+  }
+
+  .sw-bar[data-tuck] {
+    transform: translateY(calc(100% + 28px));
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hp-layer,
   .hp-grid li,

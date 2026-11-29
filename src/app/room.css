@@ -428,6 +428,27 @@
   }
 }
 
+/* Touch screens: the menu, the music switch and the footer links at least 40px tall. */
+@media (pointer: coarse) {
+  .rm-home {
+    min-height: 40px;
+    min-width: 40px;
+  }
+
+  .rm-links a,
+  .rm-tool,
+  .rm-foot a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+  }
+
+  .rm-foot nav {
+    row-gap: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .rm-caret,
   .rm-tool[aria-pressed="true"] .rm-tool-eq i {
