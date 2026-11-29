@@ -21,6 +21,8 @@
   --marker: var(--font-marker), "Comic Sans MS", cursive;
 
   position: relative;
+  /* Contain the bar's top margin, so the room (and its glow) starts at the very top. */
+  display: flow-root;
   min-height: 100svh;
   background:
     radial-gradient(900px 600px at 10% -10%, rgba(var(--glow), 0.12), transparent 60%),
