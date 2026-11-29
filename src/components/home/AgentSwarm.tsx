@@ -10,7 +10,7 @@
 // React re-renders only the toolbar, a few times a second.
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Orbit, Pause, Play, ScanSearch, Sparkles, PenLine } from "lucide-react";
+import { CircleCheck, Orbit, Pause, Play, PenLine, RotateCcw, ScanSearch, Sparkles } from "lucide-react";
 import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
 import Ball from "@/components/agent/Ball";
 import { clipTo, durationOf, finish, labelOf, maskTo, tagPage, textLines, type Kind, type Line } from "./writer";
@@ -50,6 +50,18 @@ interface Agent {
 }
 
 const SCAN_MS = 2600;
+/** The scan line takes this long to pass down the screen during the intro. */
+const SWEEP_MS = 1700;
+
+/** A box on the first screen, outlined as the intro's scan line passes it. */
+interface Wire {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  kind: Kind;
+  delay: number;
+}
 /** Selection boxes: one per busy writer, in the writer's colour. */
 const MAX_BOXES = 4;
 
@@ -76,6 +88,8 @@ export default function AgentSwarm() {
   const [stats, setStats] = useState({ done: 0, total: 0, writing: 0 });
   const [loaderGone, setLoaderGone] = useState(false);
   const [ripples, setRipples] = useState<{ id: number; x: number; y: number }[]>([]);
+  const [wires, setWires] = useState<Wire[]>([]);
+  const scanCount = useRef<HTMLSpanElement>(null);
 
   const nodes = useRef<(HTMLDivElement | null)[]>([]);
   const carets = useRef<(HTMLDivElement | null)[]>([]);
@@ -85,6 +99,12 @@ export default function AgentSwarm() {
   const summon = useRef<{ x: number; y: number; until: number } | null>(null);
   const units = useRef<HTMLElement[]>([]);
   const writing = useRef(true);
+  /** Bumped by Rewrite: the writers drop what they knew and start over. */
+  const generation = useRef(0);
+  /** When the agents started writing, and whether the page was finished for them. */
+  const startedAt = useRef(0);
+  const skipped = useRef(false);
+  const [doneIn, setDoneIn] = useState<number | null>(null);
 
   useEffect(() => {
     phaseRef.current = phase;
@@ -96,6 +116,7 @@ export default function AgentSwarm() {
   /** Show everything at once and stop writing. */
   const finishAll = useCallback(() => {
     writing.current = false;
+    skipped.current = true;
     units.current.forEach((el) => el.isConnected && !("done" in el.dataset) && finish(el));
     document.documentElement.dataset.hb = "done";
   }, []);
@@ -129,6 +150,27 @@ export default function AgentSwarm() {
       return;
     }
     html.style.overflow = "hidden";
+    // The scan: outline every box on the first screen, in the place the writers will
+    // fill, as a line sweeps down; the element count ticks up with it.
+    const vh = window.innerHeight;
+    const vw = window.innerWidth;
+    const found: Wire[] = [];
+    for (const el of units.current) {
+      const r = el.getBoundingClientRect();
+      if (r.bottom <= 0 || r.top >= vh || r.width < 4 || r.height < 4 || r.left > vw) continue;
+      const delay = Math.round(200 + (Math.max(0, r.top) / vh) * SWEEP_MS);
+      found.push({ x: r.left, y: r.top, w: r.width, h: r.height, kind: el.dataset.w as Kind, delay });
+    }
+    setWires(found);
+    const total = units.current.length;
+    const t0 = performance.now();
+    let countRaf = 0;
+    const countUp = (now: number) => {
+      const p = Math.min(1, (now - t0) / SWEEP_MS);
+      if (scanCount.current) scanCount.current.textContent = String(Math.round(total * p * p * (3 - 2 * p)));
+      if (p < 1) countRaf = requestAnimationFrame(countUp);
+    };
+    countRaf = requestAnimationFrame(countUp);
     const timers: number[] = [];
     timers.push(
       window.setTimeout(() => {
@@ -150,9 +192,32 @@ export default function AgentSwarm() {
     );
     return () => {
       timers.forEach(clearTimeout);
+      cancelAnimationFrame(countRaf);
       html.style.overflow = "";
     };
   }, [reduced]);
+
+  // Start the clock when the agents start writing.
+  useEffect(() => {
+    if (phase === "swarm" && !startedAt.current) startedAt.current = performance.now();
+  }, [phase]);
+
+  /** Empty the page and let the agents write it again, from the top. */
+  const rewrite = useCallback(() => {
+    units.current = tagPage();
+    units.current.forEach((el) => delete el.dataset.done);
+    document.documentElement.dataset.hb = "on";
+    writing.current = true;
+    skipped.current = false;
+    generation.current++;
+    startedAt.current = performance.now();
+    setDoneIn(null);
+    setStats({ done: 0, total: units.current.length, writing: 0 });
+    setPaused(false);
+    setTouring(false);
+    setPhase("swarm");
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, []);
 
   // Remove the first-visit flag once the intro is over.
   useEffect(() => {
@@ -196,6 +261,7 @@ export default function AgentSwarm() {
     // Refreshed a few times a second instead of every frame: what is on screen and waiting.
     let ready: HTMLElement[] = [];
     let waiting = 0;
+    let gen = generation.current;
 
     const explorePick = (a: Agent, now: number) => {
       const list = Array.from(document.querySelectorAll("[data-layer]")).filter((el) => {
@@ -259,6 +325,14 @@ export default function AgentSwarm() {
     const frame = (now: number) => {
       const ph = phaseRef.current;
       const t = now - start;
+      if (gen !== generation.current) {
+        // Rewrite: forget every claim and wait, and drop the jobs in hand.
+        gen = generation.current;
+        claimed.clear();
+        seenAt.clear();
+        ready = [];
+        agents.forEach((a) => (a.job = null));
+      }
       const live = ph === "swarm" && writing.current;
       if (live && now - lastSweep > 120) {
         sweep(now);
@@ -386,7 +460,7 @@ export default function AgentSwarm() {
         const box = boxes.current[b];
         if (!box) continue;
         const w = busy[b];
-        if (!w || ph !== "swarm") {
+        if (!w || ph !== "swarm" || pausedRef.current) {
           box.style.opacity = "0";
           continue;
         }
@@ -466,6 +540,13 @@ export default function AgentSwarm() {
   }, [touring]);
 
   const allDone = stats.total > 0 && stats.done >= stats.total;
+
+  // How long the agents took, unless the page was finished for them.
+  useEffect(() => {
+    if (allDone && doneIn === null && !skipped.current && startedAt.current)
+      setDoneIn(Math.round((performance.now() - startedAt.current) / 1000));
+  }, [allDone, doneIn]);
+  const took = doneIn === null ? "" : ` in ${Math.floor(doneIn / 60)}:${String(doneIn % 60).padStart(2, "0")}`;
   const status =
     phase === "scan"
       ? "Scanning page…"
@@ -478,7 +559,7 @@ export default function AgentSwarm() {
             : stats.writing
               ? `Writing · ${stats.writing} agents`
               : allDone
-                ? "Page written"
+                ? `Page written${took}`
                 : "Waiting for you to scroll";
 
   const pct = stats.total ? Math.round((stats.done / stats.total) * 100) : 0;
@@ -487,11 +568,31 @@ export default function AgentSwarm() {
     <>
       {!loaderGone && (
         <div className="sw-loader" data-out={phase !== "scan" || undefined} aria-hidden="true">
+          <div className="sw-wire" style={{ "--sweep": `${SWEEP_MS}ms` } as React.CSSProperties}>
+            {wires.map((w, k) => (
+              <i
+                key={k}
+                data-k={w.kind}
+                style={{
+                  left: w.x,
+                  top: w.y,
+                  width: w.w,
+                  height: w.h,
+                  animationDelay: `${w.delay}ms`,
+                }}
+              />
+            ))}
+            <span className="sw-scanline" />
+          </div>
           <div className="sw-loader-core">
             <Ball className="sw-loader-orb" />
           </div>
           <p className="sw-loader-text">
-            Scanning page<span>{stats.total ? ` · ${stats.total} elements to write` : ""}</span>
+            Scanning page
+            <span>
+              {" · "}
+              <b ref={scanCount}>0</b> elements to write
+            </span>
           </p>
         </div>
       )}
@@ -569,25 +670,39 @@ export default function AgentSwarm() {
             <Orbit size={13} />
           ) : stats.writing ? (
             <PenLine size={13} />
+          ) : allDone ? (
+            <CircleCheck size={13} />
           ) : (
             <Sparkles size={13} />
           )}
           {status}
         </span>
-        <button
-          type="button"
-          className="sw-tour"
-          data-invite={(phase === "swarm" && !touring && !paused) || undefined}
-          onClick={() => {
-            if (phase === "dock") setPhase("swarm");
-            setPaused(false);
-            setTouring((t) => !t);
-          }}
-          aria-pressed={touring}
-          disabled={phase === "scan"}
-        >
-          {touring ? "Stop tour" : "Tour"}
-        </button>
+        {allDone && !touring ? (
+          <button
+            type="button"
+            className="sw-tour"
+            onClick={rewrite}
+            aria-label="Rewrite: empty the page and let the agents write it again"
+            title="Empty the page and write it again"
+          >
+            <RotateCcw size={12} aria-hidden="true" /> Rewrite
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="sw-tour"
+            data-invite={(phase === "swarm" && !touring && !paused) || undefined}
+            onClick={() => {
+              if (phase === "dock") setPhase("swarm");
+              setPaused(false);
+              setTouring((t) => !t);
+            }}
+            aria-pressed={touring}
+            disabled={phase === "scan"}
+          >
+            {touring ? "Stop tour" : "Tour"}
+          </button>
+        )}
         <button
           type="button"
           className="sw-icon"
