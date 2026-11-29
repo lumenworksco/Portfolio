@@ -2,16 +2,23 @@ import type { NextConfig } from "next";
 import { execSync } from "node:child_process";
 
 // The Pokédex shows when it was last updated. Rather than a date someone has to remember to
-// bump, take it from the last commit that touched the achievements data. CI checks out the
-// full history for this (see .github/workflows/deploy.yml); if git is unavailable the page
-// falls back to POKEDEX_UPDATED_FALLBACK in src/data/achievements.ts.
+// bump, take it from the last commit that touched the achievements data. Vercel clones only
+// the latest commits, so a shallow clone first fetches the rest of the history; if that fails
+// (or git is unavailable) the page falls back to POKEDEX_UPDATED_FALLBACK in
+// src/data/achievements.ts rather than show a wrong date.
+const git = (args: string) =>
+  execSync(`git ${args}`, { stdio: ["ignore", "pipe", "ignore"], timeout: 30_000 }).toString().trim();
+
 function lastDataUpdate(): string {
   try {
-    const out = execSync("git log -1 --format=%cs -- src/data/achievements.ts", {
-      stdio: ["ignore", "pipe", "ignore"],
-    })
-      .toString()
-      .trim();
+    if (git("rev-parse --is-shallow-repository") === "true") {
+      try {
+        git("fetch --unshallow --quiet");
+      } catch {
+        return "";
+      }
+    }
+    const out = git("log -1 --format=%cs -- src/data/achievements.ts");
     return /^\d{4}-\d{2}-\d{2}$/.test(out) ? out : "";
   } catch {
     return "";
@@ -21,6 +28,9 @@ function lastDataUpdate(): string {
 const nextConfig: NextConfig = {
   output: "export",
   trailingSlash: true,
+  // Pin Turbopack to this folder, so a lockfile elsewhere (or a sibling worktree) can't
+  // make it guess the wrong project root.
+  turbopack: { root: process.cwd() },
   env: {
     NEXT_PUBLIC_POKEDEX_UPDATED: lastDataUpdate(),
   },

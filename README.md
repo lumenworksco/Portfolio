@@ -1,6 +1,5 @@
 # Portfolio Hub
 
-[![Deploy](https://github.com/lumenworksco/_Portfolio/actions/workflows/deploy.yml/badge.svg)](https://github.com/lumenworksco/_Portfolio/actions/workflows/deploy.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 ![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=nextdotjs)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind-v4-38bdf8?logo=tailwindcss&logoColor=white)
@@ -20,7 +19,7 @@ Personal hub for [braunf.com](https://braunf.com): a near-black and signal-green
 | `/music` | Beats: loops made on a Teenage Engineering PO-33 K.O.!, as a PO-33-style device: LCD, printed buttons and a 4x4 key bank that plays them |
 | `/now` | Redirects to `/pokedex#now` |
 | `/contact` | Let's talk: email (with copy), LinkedIn and GitHub, links to the other sites, and a network map of the three channels |
-| any other path | Black-and-green 404 page (`out/404.html`, which GitHub Pages serves for unknown paths) with links to home, the orb, the Pokédex and contact |
+| any other path | Black-and-green 404 page (`out/404.html`, which Vercel serves for unknown paths) with links to home, the orb, the Pokédex and contact |
 
 The Pokédex's Now tab shows live GitHub (and, on the Now tab, Hugging Face) activity, fetched client-side from public APIs.
 
@@ -41,7 +40,7 @@ Each of these is its own static site in its own repository.
 - **Styling:** Tailwind CSS v4
 - **Animation:** Framer Motion, WebGL via [ogl](https://github.com/oframe/ogl) (the GLSL orb shader)
 - **Icons:** lucide-react
-- **Hosting:** GitHub Pages with a custom domain
+- **Hosting:** Vercel with a custom domain
 
 ## Getting Started
 
@@ -54,9 +53,9 @@ npm run dev     # http://localhost:3000
 
 | Command | Purpose |
 | --- | --- |
-| `npm run dev` | Start the dev server |
+| `npm run dev` | Start the dev server (Turbopack). Edits show up in the open page without a reload |
 | `npm run build` | Build the static site into `out/` |
-| `python3 -m http.server -d out 3000` | Preview the built site as GitHub Pages serves it (`npm run build` first; `next start` does not work with a static export) |
+| `python3 -m http.server -d out 3000` | Preview the built site as a static host serves it (`npm run build` first; `next start` does not work with a static export) |
 | `npm run lint` | Run ESLint |
 
 ## The home page (`/`)
@@ -86,7 +85,9 @@ public/        Open Graph image, audio assets and the collector-card images
 
 ## Deployment
 
-Pushes to `master` build and deploy to [braunf.com](https://braunf.com) through GitHub Actions (`.github/workflows/deploy.yml`). The domain is configured in `CNAME`.
+[braunf.com](https://braunf.com) is hosted on Vercel, connected to this repository. Pushes to `master` deploy to production; every other branch and pull request gets its own preview URL. Vercel detects Next.js on its own, so there is no config file: it runs `npm run build` and serves the static export in `out/`. The domain is set in the Vercel project (Settings → Domains).
+
+The Pokédex's last-updated date comes from git history at build time. Vercel clones only recent commits, so `next.config.ts` fetches the full history first and falls back to `POKEDEX_UPDATED_FALLBACK` if it can't.
 
 ## License
 
