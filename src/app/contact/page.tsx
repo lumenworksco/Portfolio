@@ -22,7 +22,7 @@ const CHANNELS = [
 const SITES = [
   { label: "Personal Projects", href: "https://projects.braunf.com", color: "#ff8a3d" },
   { label: "Research", href: "https://research.braunf.com", color: "#f06ea0" },
-  { label: "CalmCampus", href: "https://cc.braunf.com", color: "#6fdc7a" },
+  { label: "CalmCampus", href: "https://calmcampus.app", color: "#6fdc7a" },
   { label: "DataCamp", href: "https://data.braunf.com", color: "#5cc2ee" },
 ];
 
