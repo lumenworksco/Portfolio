@@ -1,6 +1,7 @@
 User-agent: *
 Allow: /
 Disallow: /agent/
+Disallow: /orb/
 Disallow: /terminal/
 Disallow: /now/
 

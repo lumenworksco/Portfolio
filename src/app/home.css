@@ -1327,6 +1327,13 @@
 .hp-core {
   container-type: inline-size;
   display: block;
+  /* It's a button (it opens the chapters): drop the browser's button styles. */
+  width: 100%;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: inherit;
+  cursor: pointer;
   aspect-ratio: 4 / 5;
   background: radial-gradient(ellipse 80% 70% at 50% 48%, #1b2250 0%, #0c0f26 55%, #06070f 100%);
   border-color: rgba(140, 160, 255, 0.18);
@@ -1779,18 +1786,12 @@
   flex: none;
 }
 
-.hp-door-orb,
 .hp-door-live,
 .hp-door-mail {
   width: 34px;
   height: 34px;
   border-radius: 50%;
   flex: none;
-}
-
-.hp-door-orb {
-  background: radial-gradient(circle at 35% 30%, #fff 0 8%, #f2b8d8 20%, #7aa0ff 55%, #3b3f9e 100%);
-  box-shadow: 0 0 20px rgba(122, 160, 255, 0.45);
 }
 
 .hp-door-live {
@@ -1932,7 +1933,8 @@
 
   .hp-giant {
     -webkit-text-stroke-width: 1.5px;
-    font-size: 19.5vw;
+    /* "PORTFOLIO" is ~4.77em wide: fill the 20px-padded column exactly. */
+    font-size: calc((100vw - 40px) / 4.78);
     margin: 0;
     text-align: left;
   }
@@ -2034,7 +2036,9 @@
     animation: none;
   }
 
-  .hp-scan {
+  /* Hidden by script too, but this keeps the cursors out of the first paint. */
+  .hp-scan,
+  .sw-layer {
     display: none;
   }
 }
@@ -2042,4 +2046,68 @@
 .hp-path-next {
   color: #ffb547;
   border-color: rgba(255, 181, 71, 0.45);
+}
+
+/* ---------------- Chapters overlay (opened from the agent core) ---------------- */
+
+.life-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: radial-gradient(ellipse 85% 75% at 50% 46%, #151b3d 0%, #0b0e22 52%, #05060f 100%);
+  font-family: var(--font-inter), system-ui, sans-serif;
+}
+.life-aurora { position: absolute; width: 70vmax; height: 70vmax; border-radius: 50%; pointer-events: none; will-change: transform; opacity: 0.3;
+  -webkit-mask-image: radial-gradient(closest-side, #000, transparent); mask-image: radial-gradient(closest-side, #000, transparent);
+  transition: background-color 1.6s ease; }
+.life-aurora-a { left: -18vmax; top: -22vmax; background-color: var(--c1); animation: life-drift-a 38s ease-in-out infinite alternate; }
+.life-aurora-b { right: -24vmax; bottom: -30vmax; background-color: var(--c2); opacity: 0.26; animation: life-drift-b 46s ease-in-out infinite alternate; }
+.life-aurora-c { left: 30vw; bottom: -38vmax; width: 60vmax; height: 60vmax; background-color: var(--c3); opacity: 0.15; animation: life-drift-a 52s ease-in-out infinite alternate-reverse; }
+@keyframes life-drift-a { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(9vmax, 6vmax, 0) scale(1.12); } }
+@keyframes life-drift-b { from { transform: translate3d(0, 0, 0) scale(1.05); } to { transform: translate3d(-8vmax, -7vmax, 0) scale(0.95); } }
+.life-grain { position: absolute; inset: 0; pointer-events: none; opacity: 0.085; mix-blend-mode: overlay; }
+
+.life-orb-wrap { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; transform: translate(-21vw, 0) scale(0.62); }
+.life-orb { position: relative; width: min(96vmin, 900px); height: min(96vmin, 900px); }
+.life-orb-hit { position: absolute; left: 50%; top: 50%; width: 54%; height: 54%; transform: translate(-50%, -50%); border-radius: 50%; background: transparent; border: 0; cursor: pointer; pointer-events: auto; -webkit-tap-highlight-color: transparent; }
+.life-orb-hit:focus-visible { outline: 2px solid rgba(199, 210, 254, 0.8); outline-offset: 8px; }
+
+.life-close { position: absolute; z-index: 6; top: 22px; right: 24px; display: inline-flex; align-items: center; gap: 6px; padding: 8px 10px; font-family: inherit; font-size: 11px; letter-spacing: 0.24em; text-transform: uppercase; color: rgba(199, 210, 254, 0.7); background: none; border: 0; cursor: pointer; transition: color 0.2s ease; }
+.life-close:hover, .life-close:focus-visible { color: rgba(238, 242, 255, 0.95); }
+.life-close:focus-visible { outline: 2px solid #a5b4fc; outline-offset: 2px; border-radius: 6px; }
+
+.life-panel { position: absolute; z-index: 4; right: max(4vw, 24px); top: 0; bottom: 0; width: min(540px, 42vw); display: flex; flex-direction: column; justify-content: center; pointer-events: none; color: #e0e7ff; outline: none; }
+.life-scroll { max-height: 76vh; overflow-y: auto; overscroll-behavior: contain; padding: 4px 6px 4px 2px; pointer-events: auto; scrollbar-width: thin; scrollbar-color: rgba(165, 180, 252, 0.3) transparent; }
+.life-kicker { font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase; color: rgba(199, 210, 254, 0.6); margin: 0 0 10px; }
+.life-title { font-size: clamp(30px, 3.6vw, 50px); font-weight: 600; letter-spacing: -0.02em; line-height: 1.05; color: #f5f7ff; margin: 0 0 12px; }
+.life-blurb { font-size: 15px; line-height: 1.6; color: rgba(224, 231, 255, 0.68); margin: 0 0 22px; max-width: 46ch; }
+.life-items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.life-card { padding: 15px 18px 14px; border-radius: 16px; border: 1px solid rgba(199, 210, 254, 0.14); background: rgba(255, 255, 255, 0.045); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); transition: border-color 0.25s ease, background 0.25s ease; }
+.life-card:hover { border-color: rgba(199, 210, 254, 0.3); background: rgba(255, 255, 255, 0.07); }
+.life-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; margin-bottom: 6px; flex-wrap: wrap; }
+.life-card h3 { margin: 0; font-size: 15px; font-weight: 600; color: #f1f4ff; }
+.life-card-head span { font-size: 11px; letter-spacing: 0.08em; color: rgba(165, 180, 252, 0.75); white-space: nowrap; }
+.life-card p { margin: 0; font-size: 13.5px; line-height: 1.6; color: rgba(224, 231, 255, 0.7); }
+.life-link { display: inline-flex; align-items: center; gap: 4px; margin-top: 10px; font-size: 12px; letter-spacing: 0.04em; color: #c7d2fe; text-decoration: none; border-bottom: 1px solid rgba(199, 210, 254, 0.3); padding-bottom: 1px; transition: color 0.2s ease, border-color 0.2s ease; }
+.life-link:hover, .life-link:focus-visible { color: #fff; border-color: #fff; outline: none; }
+
+.life-nav { position: absolute; z-index: 5; left: 0; right: 0; bottom: 22px; display: flex; justify-content: center; gap: 6px; padding: 0 16px; overflow-x: auto; scrollbar-width: none; }
+.life-nav::-webkit-scrollbar { display: none; }
+.life-nav-btn { flex: none; font-family: inherit; font-size: 11.5px; letter-spacing: 0.06em; padding: 8px 14px; border-radius: 999px; border: 1px solid rgba(199, 210, 254, 0.16); background: rgba(8, 12, 28, 0.5); color: rgba(199, 210, 254, 0.62); cursor: pointer; backdrop-filter: blur(8px); transition: color 0.25s ease, border-color 0.25s ease, background 0.25s ease; }
+.life-nav-btn:hover { color: #fff; border-color: rgba(199, 210, 254, 0.4); }
+.life-nav-btn[aria-current="true"] { color: #0b0e22; background: rgba(224, 231, 255, 0.92); border-color: transparent; }
+.life-nav-btn:focus-visible { outline: 2px solid #a5b4fc; outline-offset: 3px; }
+
+@media (max-width: 899px) {
+  .life-orb-wrap { transform: translate(0, -29vh) scale(0.44); }
+  .life-panel { left: 20px; right: 20px; width: auto; top: 34vh; bottom: 70px; justify-content: flex-start; }
+  .life-scroll { max-height: 100%; }
+  .life-title { font-size: 30px; }
+  .life-nav { justify-content: flex-start; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .life-aurora { animation: none; }
 }

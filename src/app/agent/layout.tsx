@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Home",
-  description: "The orb now lives on the home page at braunf.com.",
+  title: "The orb",
+  description: "The orb and its seven chapters now open from the home page at braunf.com.",
   robots: { index: false, follow: true },
   alternates: { canonical: "https://braunf.com/" },
 };

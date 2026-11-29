@@ -231,7 +231,6 @@ export const GUIDES = [
 export const ROOMS = [
   { name: "Pokédex", href: "/pokedex/" },
   { name: "Now", href: "/pokedex/#now" },
-  { name: "The orb", href: "/orb/" },
   { name: "Contact", href: "/contact/" },
   { name: "Projects", href: "https://projects.braunf.com" },
   { name: "Research", href: "https://research.braunf.com" },

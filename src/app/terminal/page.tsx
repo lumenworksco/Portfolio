@@ -347,6 +347,7 @@ export default function TerminalPage() {
       }}
       onClick={() => inputRef.current?.focus()}
     >
+      <h1 className="sr-only">Terminal</h1>
       {/* Scrollable output */}
       <div
         ref={outputRef}

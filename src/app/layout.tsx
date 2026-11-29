@@ -22,7 +22,7 @@ export const metadata: Metadata = {
     template: "%s · Florian Braùn",
   },
   description:
-    "Co-Founder, Engineer & Researcher. Building at the intersection of AI and entrepreneurship — Leuven, Belgium.",
+    "Engineer, builder and co-founder. Privacy-first AI products, algorithmic trading systems and open-source ESP32 hardware, from Leuven to Tsukuba.",
   keywords: [
     "Florian Braùn",
     "Florian Braun",
@@ -43,15 +43,15 @@ export const metadata: Metadata = {
     siteName: "Florian Braùn",
     title: "Florian Braùn",
     description:
-      "Co-Founder, Engineer & Researcher. Building at the intersection of AI and entrepreneurship.",
-    images: [{ url: "/og.png", width: 1200, height: 630, alt: "Florian Braùn" }],
+      "Engineer, builder and co-founder. Privacy-first AI products, algorithmic trading systems and open-source ESP32 hardware, from Leuven to Tsukuba.",
+    images: [{ url: "/og.jpg", width: 1200, height: 630, alt: "Florian Braùn" }],
   },
   twitter: {
     card: "summary_large_image",
     title: "Florian Braùn",
     description:
-      "Co-Founder, Engineer & Researcher. Building at the intersection of AI and entrepreneurship.",
-    images: ["/og.png"],
+      "Engineer, builder and co-founder. Privacy-first AI products, algorithmic trading systems and open-source ESP32 hardware, from Leuven to Tsukuba.",
+    images: ["/og.jpg"],
   },
   robots: { index: true, follow: true },
   // Send the full address (not just the origin) to the sites it links to, so their back button can return here.
@@ -65,8 +65,9 @@ export const viewport: Viewport = {
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
+  // The home page's boot script sets data-hb on <html> before hydration.
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <body className={`${inter.variable} ${pressStart2P.variable} antialiased`}>{children}</body>
     </html>
   );

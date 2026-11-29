@@ -427,7 +427,7 @@ export default function AgentSwarm() {
     let id = 0;
     const onDown = (e: PointerEvent) => {
       if (phaseRef.current !== "swarm" || pausedRef.current) return;
-      if ((e.target as HTMLElement).closest("a, button, input, [role=tab]")) return;
+      if ((e.target as HTMLElement).closest("a, button, input, [role=tab], [data-overlay]")) return;
       summon.current = { x: e.clientX, y: e.clientY, until: performance.now() + 1600 };
       const r = { id: id++, x: e.clientX, y: e.clientY };
       setRipples((rs) => [...rs.slice(-3), r]);

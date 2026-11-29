@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { achievements, POKEDEX_UPDATED_FALLBACK } from "@/data/achievements";
@@ -8,7 +8,9 @@ import { useSeenAchievements } from "@/lib/useSeenAchievements";
 import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
 import { ArrowRight, ArrowUpRight, Check, Copy, Menu, X } from "lucide-react";
 import Ball from "@/components/agent/Ball";
+import { AnimatePresence } from "framer-motion";
 import AgentSwarm from "./AgentSwarm";
+import OrbChapters from "./OrbChapters";
 import { BOOT_SCRIPT, PENDING_CSS } from "./writer";
 import {
   ABOUT,
@@ -118,7 +120,23 @@ function Marker({ index, id }: { index: number; id: string }) {
 export default function HomePage() {
   const [active, setActive] = useState<string>("top");
   const [menuOpen, setMenuOpen] = useState(false);
+  const [chapters, setChapters] = useState(false);
+  const coreRef = useRef<HTMLButtonElement>(null);
   const router = useRouter();
+
+  // The agent core opens the seven chapters. /#chapters (where the old /orb page now
+  // sends people) opens them straight away.
+  useEffect(() => {
+    const check = () => window.location.hash === "#chapters" && setChapters(true);
+    check();
+    window.addEventListener("hashchange", check);
+    return () => window.removeEventListener("hashchange", check);
+  }, []);
+  const closeChapters = useCallback(() => {
+    setChapters(false);
+    if (window.location.hash === "#chapters") history.replaceState(null, "", window.location.pathname + window.location.search);
+    coreRef.current?.focus({ preventScroll: true });
+  }, []);
 
   // The phone menu closes on Escape and on any click outside it.
   useEffect(() => {
@@ -262,7 +280,16 @@ export default function HomePage() {
             </dl>
           </div>
 
-          <Link href="/orb/" className="hp-portrait hp-core" data-layer="agent-core" data-core="" aria-label="The agent core: open the orb and browse seven chapters of my life">
+          <button
+            ref={coreRef}
+            type="button"
+            onClick={() => setChapters(true)}
+            className="hp-portrait hp-core"
+            data-layer="agent-core"
+            data-core=""
+            aria-haspopup="dialog"
+            aria-label="The agent core: open the orb and browse seven chapters of my life"
+          >
             <Ball className="hp-orb" />
             <span className="hp-brackets" aria-hidden="true" />
             <span className="hp-core-top" aria-hidden="true">
@@ -275,7 +302,7 @@ export default function HomePage() {
             <span className="hp-core-hint" aria-hidden="true">
               Click the core
             </span>
-          </Link>
+          </button>
 
           <aside className="hp-now" aria-label="Right now">
             <p className="hp-now-head">
@@ -427,14 +454,6 @@ export default function HomePage() {
                   ▸
                 </span>
               </Link>
-              <Link href="/orb/" className="hp-door" data-layer="door/The orb">
-                <span className="hp-door-orb" aria-hidden="true" />
-                <span>
-                  <b>The orb</b>
-                  <span>Seven chapters of my life, in a glass sphere</span>
-                </span>
-                <ArrowUpRight size={16} />
-              </Link>
               <Link href="/pokedex/#now" className="hp-door" data-layer="door/Now">
                 <span className="hp-door-live" aria-hidden="true" />
                 <span>
@@ -479,6 +498,8 @@ export default function HomePage() {
           © 2026 Florian Braùn. Leuven, Belgium. Press <kbd>`</kbd> for something hidden.
         </p>
       </footer>
+
+      <AnimatePresence>{chapters && <OrbChapters onClose={closeChapters} />}</AnimatePresence>
     </div>
   );
 }
