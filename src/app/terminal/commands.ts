@@ -83,7 +83,7 @@ export const OPENABLE: Record<string, { href: string; label: string }> = (() => 
   const o: Record<string, { href: string; label: string }> = {
     projects: { href: "https://projects.braunf.com", label: "projects.braunf.com" },
     research: { href: "https://research.braunf.com", label: "research.braunf.com" },
-    calmcampus: { href: "https://cc.braunf.com", label: "cc.braunf.com" },
+    calmcampus: { href: "https://calmcampus.app", label: "calmcampus.app" },
     datacamp: { href: "https://data.braunf.com", label: "data.braunf.com" },
     mabushi: { href: "https://research.braunf.com#engineering", label: "research.braunf.com#engineering" },
   };
