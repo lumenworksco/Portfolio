@@ -1,420 +1,561 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from "react";
+// The hidden terminal: press ` on any page. A small fake shell where the site's agents
+// boot the session, stream output in and answer questions from their notes.
+// Commands and their facts live in ./commands.ts.
+
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { motion } from "framer-motion";
+import {
+  AGENTS,
+  bootItems,
+  candidates,
+  cmdRow,
+  complete,
+  exec,
+  fetchFacts,
+  f,
+  ln,
+  type Item,
+  type Row,
+  type Seg,
+} from "./commands";
 
-// ─── Types ─────────────────────────────────────────────────────────────────────
-type Kind = "cmd" | "out" | "muted" | "err";
+const AGENT_COLORS = ["#ff8a3d", "#ff5a5f", "#ffd23f", "#2be38a", "#3d8bff"];
+const DEFAULT_CHIPS = ["help", "whoami", "ls", "projects", "ask what is he building?", "neofetch", "agents", "exit"];
+const MAX_ROWS = 800;
+const HISTORY_KEY = "tm-history";
 
-interface Line {
-  id: number;
-  kind: Kind;
-  text: string;
+const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const coarse = () => window.matchMedia("(pointer: coarse)").matches;
+
+/** This tab's earlier commands, so ↑ still works after visiting another page. Never rendered, so it can't cause a hydration mismatch. */
+function readHistory(): string[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const h: unknown = JSON.parse(sessionStorage.getItem(HISTORY_KEY) ?? "[]");
+    return Array.isArray(h) ? h.filter((x): x is string => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
 }
 
-let _uid = 0;
-const L = (kind: Kind, text: string): Line => ({ id: _uid++, kind, text });
-const BLANK = (): Line => L("muted", "");
+const segLen = (segs: Seg[]) => segs.reduce((n, s) => n + s.t.length, 0);
 
-const PROMPT = "florian@braunf:~$";
+function cutSegs(segs: Seg[], n: number): Seg[] {
+  const out: Seg[] = [];
+  let left = n;
+  for (const s of segs) {
+    if (left <= 0) break;
+    out.push(left >= s.t.length ? s : { ...s, t: s.t.slice(0, left) });
+    left -= s.t.length;
+  }
+  return out;
+}
 
-const COLORS: Record<Kind, string> = {
-  cmd:   "#ffffff",
-  out:   "rgba(255,255,255,0.85)",
-  muted: "rgba(255,255,255,0.32)",
-  err:   "#f87171",
-};
+// ─── Rendering ─────────────────────────────────────────────────────────────────
+function SegView({ s, onRun }: { s: Seg; onRun: (cmd: string) => void }) {
+  if (s.run) {
+    const cmd = s.run;
+    return (
+      <button type="button" className="tm-run" onClick={() => onRun(cmd)}>
+        {s.t}
+      </button>
+    );
+  }
+  if (s.href) {
+    const external = /^https?:/.test(s.href);
+    return (
+      <a className="tm-link" href={s.href} {...(external ? { target: "_blank", rel: "noopener" } : {})}>
+        {s.t}
+      </a>
+    );
+  }
+  if (s.pill) {
+    return (
+      <span className="tm-pill" style={{ background: s.color }}>
+        {s.t}
+      </span>
+    );
+  }
+  return <span className={s.tone && s.tone !== "fg" ? `t-${s.tone}` : undefined}>{s.t}</span>;
+}
 
-const GREEN = "#2be38a";
-
-// ─── Welcome ───────────────────────────────────────────────────────────────────
-const WELCOME: Line[] = [
-  BLANK(),
-  L("out",   "florian@braunf.com — terminal"),
-  L("muted", "──────────────────────────────"),
-  L("muted", "Type 'help' for available commands."),
-  BLANK(),
-];
-
-// ─── Command runner ────────────────────────────────────────────────────────────
-function run(
-  raw: string,
-  router: ReturnType<typeof useRouter>,
-  onClear: () => void
-): Line[] {
-  const parts = raw.trim().split(/\s+/);
-  const cmd = parts[0].toLowerCase();
-  const arg = parts.slice(1).join(" ").toLowerCase();
-
-  switch (cmd) {
-
-    case "help":
-      return [
-        BLANK(),
-        L("out",   "available commands"),
-        L("muted", "──────────────────"),
-        L("out",   "  help             list available commands"),
-        L("out",   "  whoami           brief introduction"),
-        L("out",   "  ls               list files"),
-        L("out",   "  ls projects/     list all projects"),
-        L("out",   "  cat <file>       read a file  (about, skills, contact)"),
-        L("out",   "  open <name>      open a project in a new tab"),
-        L("out",   "  cd <path>        navigate  (/, /pokedex, /research, /music)"),
-        L("out",   "  neofetch         system information"),
-        L("out",   "  clear            clear the terminal"),
-        L("out",   "  exit             return to home"),
-        BLANK(),
-      ];
-
-    case "whoami":
-      return [
-        BLANK(),
-        L("out",   "Florian Braùn"),
-        L("muted", "Co-Founder @ CalmCampus"),
-        L("muted", "BASc Applied CS · UCLL · Leuven, Belgium"),
-        L("muted", "Researching LLMs, NLP, and cross-lingual alignment"),
-        BLANK(),
-      ];
-
-    case "ls":
-      if (arg === "projects/" || arg === "projects") {
-        return [
-          BLANK(),
-          L("out",   "lumen-studio/   calm-campus/   velox/     tokn/"),
-          L("out",   "feather/        nihongo/       go/        research/"),
-          BLANK(),
-        ];
-      }
-      return [
-        BLANK(),
-        L("out",   "projects/   about.txt   skills.txt   contact.txt"),
-        BLANK(),
-      ];
-
-    case "cat": {
-      const files: Record<string, Line[]> = {
-        "about.txt": [
-          BLANK(),
-          L("out",   "Name      Florian Braùn"),
-          L("out",   "Role      Co-Founder · Engineer · Researcher"),
-          L("out",   "Location  Leuven, Belgium"),
-          L("out",   "Focus     AI · Entrepreneurship · NLP"),
-          BLANK(),
-          L("muted", "Building at the intersection of technology and product."),
-          L("muted", "A startup, three research papers, and a lot of side projects."),
-          BLANK(),
-        ],
-        "skills.txt": [
-          BLANK(),
-          L("out",   "Languages   Python · TypeScript · Rust · Dart · Kotlin"),
-          L("out",   "AI / ML     PyTorch · LangChain · HuggingFace · Claude API"),
-          L("out",   "Web         React · Next.js · FastAPI"),
-          L("out",   "Mobile      Flutter · React Native · Jetpack Compose"),
-          L("out",   "Infra       Docker · PostgreSQL · Git · GitHub Actions"),
-          BLANK(),
-        ],
-        "contact.txt": [
-          BLANK(),
-          L("out",   "Email     contact@braunf.com"),
-          L("out",   "Site      braunf.com"),
-          L("out",   "Projects  projects.braunf.com"),
-          L("out",   "Research  research.braunf.com"),
-          BLANK(),
-        ],
-      };
-      const key = arg.endsWith(".txt") ? arg : arg + ".txt";
-      const content = files[key] ?? null;
-      if (!content) return [L("err", `cat: ${arg}: No such file or directory`), BLANK()];
-      return content;
-    }
-
-    case "open": {
-      const projects: Record<string, string> = {
-        "lumen":        "https://projects.braunf.com",
-        "lumen-studio": "https://projects.braunf.com",
-        "lumenstudio":  "https://projects.braunf.com",
-        "projects":     "https://projects.braunf.com",
-        "research":     "https://research.braunf.com",
-        "mabushi":      "https://research.braunf.com",
-        "calm":         "https://cc.braunf.com",
-        "calmcampus":   "https://cc.braunf.com",
-        "calm-campus":  "https://cc.braunf.com",
-        "nihongo":      "https://nihongo.braunf.com",
-        "go":           "https://go.braunf.com",
-        "velox":        "https://velox.braunf.com",
-        "tokn":         "https://tokn.braunf.com",
-        "feather":      "https://feather.braunf.com",
-        "silkworm":     "https://silk.braunf.com",
-        "silk":         "https://silk.braunf.com",
-      };
-      const url = projects[arg];
-      if (!url) {
-        return [L("err", `open: unknown project '${arg}'`), L("muted", "try: projects, research, calmcampus, nihongo, go"), BLANK()];
-      }
-      setTimeout(() => window.open(url, "_blank"), 250);
-      return [L("muted", `→ opening ${url}`), BLANK()];
-    }
-
-    case "cd": {
-      const routes: Record<string, string> = {
-        "/":          "/",
-        "~":          "/",
-        "home":       "/",
-        "/pokedex":   "/pokedex",
-        "pokedex":    "/pokedex",
-        "/terminal":  "/terminal",
-        "terminal":   "/terminal",
-        "/now":       "/pokedex#now",
-        "now":        "/pokedex#now",
-        "/research":  "/research",
-        "research":   "/research",
-        "/music":     "/music",
-        "music":      "/music",
-      };
-      const route = routes[arg];
-      if (!route) return [L("err", `cd: ${arg}: no such directory`), BLANK()];
-      if (route === "/terminal") return [L("muted", "you're already here."), BLANK()];
-      setTimeout(() => router.push(route), 300);
-      return [L("muted", `→ navigating to ${arg === "/" || arg === "~" ? "home" : arg}`), BLANK()];
-    }
-
+function RowView({ row, onRun }: { row: Row; onRun: (cmd: string) => void }) {
+  switch (row.kind) {
+    case "cmd":
+      return (
+        <div className="tm-row tm-cmd">
+          <span className="tm-ps" aria-hidden>
+            florian@braunf<b>:</b>~$
+          </span>
+          <span className="tm-sr">command: </span>
+          {row.text}
+        </div>
+      );
+    case "banner":
+      return (
+        <div className="tm-banner" aria-hidden>
+          <span className="tm-giant">TERMINAL</span>
+          <div className="tm-sub">Florian Braùn · agent shell</div>
+        </div>
+      );
     case "neofetch":
-      return [
-        BLANK(),
-        L("out",   "    ◆          florian@braunf.com"),
-        L("out",   "   ◆◆◆         ─────────────────────────"),
-        L("out",   "  ◆◆◆◆◆        OS: Human 24.0 LTS"),
-        L("out",   "   ◆◆◆         Host: Leuven, Belgium"),
-        L("out",   "    ◆          Kernel: entrepreneur-6.2"),
-        L("muted", "               "),
-        L("out",   "               Uptime: ~24 years"),
-        L("out",   "               Shell: curiosity"),
-        L("out",   "               CPU: Brain (overclocked)"),
-        L("out",   "               Memory: caffeine-dependent"),
-        L("out",   "               Languages: NL EN FR DE JA ES"),
-        BLANK(),
-      ];
-
-    case "clear":
-      onClear();
-      return [];
-
-    case "exit":
-      setTimeout(() => router.push("/"), 200);
-      return [L("muted", "Goodbye."), BLANK()];
-
-    // ── Easter eggs ──────────────────────────────────────────────────────────
-    case "sudo":
-      return [L("err", "sudo: permission denied. nice try."), BLANK()];
-
-    case "git":
-      if (arg === "blame") return [L("muted", "every line is florian's fault."), BLANK()];
-      if (arg === "push") return [L("muted", "pushing to main... just kidding."), BLANK()];
-      return [L("err", `git: '${arg}' is not a terminal command`), BLANK()];
-
-    case "make":
-      if (arg === "coffee") return [L("err", "make: *** coffee: No such file or directory"), BLANK()];
-      return [L("err", "make: *** No targets specified. Stop."), BLANK()];
-
-    case "vim":
-    case "nano":
-    case "emacs":
-      return [
-        L("muted", `${cmd}: not supported.`),
-        L("muted", "and yes, :q! doesn't work here either."),
-        BLANK(),
-      ];
-
-    case "ssh":
-      if (arg.includes("velox")) {
-        return [
-          L("muted", "connecting to velox..."),
-          L("muted", "WARNING: live trading session active."),
-          L("err",   "connection closed for your own protection."),
-          BLANK(),
-        ];
-      }
-      return [L("err", `ssh: ${arg}: connection refused`), BLANK()];
-
-    case "rm":
-      if (arg.includes("-rf") || arg.includes("--no-preserve-root")) {
-        return [L("muted", "rm: the filesystem is fine. don't worry."), BLANK()];
-      }
-      return [L("err", `rm: cannot remove '${arg}': Permission denied`), BLANK()];
-
-    case "pwd":
-      return [L("out", "/home/florian/terminal"), BLANK()];
-
-    case "echo":
-      return [L("out", parts.slice(1).join(" ")), BLANK()];
-
-    case "":
-      return [];
-
-    default:
-      return [
-        L("err",   `command not found: ${cmd}`),
-        L("muted", "type 'help' to see available commands."),
-        BLANK(),
-      ];
+      return (
+        <div className="tm-fetch">
+          <div className="tm-orb" aria-hidden />
+          <div className="tm-facts">
+            <div>
+              <span className="t-g">florian</span>
+              <span className="t-f">@</span>
+              <span className="t-g">braunf.com</span>
+            </div>
+            <div className="t-f">{"─".repeat(22)}</div>
+            {fetchFacts(row.uptime).map(([k, v]) => (
+              <div key={k}>
+                <span className="t-g">{k.padEnd(11)}</span>
+                <span className="t-d">{v}</span>
+              </div>
+            ))}
+            <div className="tm-swatches" aria-hidden>
+              {["#070908", "#1d231f", "#6c6a73", "#a3a1a8", "#f3f1ee", "#2be38a", "#3d8bff", "#a78bfa", "#ffd23f", "#ff5a5f"].map((c) => (
+                <i key={c} style={{ background: c }} />
+              ))}
+            </div>
+          </div>
+        </div>
+      );
+    default: {
+      const segs = row.cut === undefined ? row.segs : cutSegs(row.segs, row.cut);
+      return (
+        <div className="tm-row">
+          {segs.map((s, i) => (
+            <SegView key={i} s={s} onRun={onRun} />
+          ))}
+          {row.cut !== undefined && <span className="tm-caret" aria-hidden />}
+        </div>
+      );
+    }
   }
 }
 
 // ─── Page ──────────────────────────────────────────────────────────────────────
 export default function TerminalPage() {
   const router = useRouter();
-  const [lines, setLines] = useState<Line[]>(WELCOME);
+  const [rows, setRows] = useState<Row[]>([]);
+  const [busy, setBusy] = useState(false);
   const [input, setInput] = useState("");
-  const [cmdHistory, setCmdHistory] = useState<string[]>([]);
+  const [history, setHistory] = useState<string[]>(readHistory); // newest first
   const [histIdx, setHistIdx] = useState(-1);
-  const [savedInput, setSavedInput] = useState("");
+  const [saved, setSaved] = useState("");
+  const [chips, setChips] = useState<string[]>(DEFAULT_CHIPS);
 
+  const rootRef = useRef<HTMLDivElement>(null);
+  const outRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const outputRef = useRef<HTMLDivElement>(null);
+  const queue = useRef<Item[]>([]);
+  const timer = useRef<number | null>(null);
+  const typing = useRef<{ id: number; n: number; total: number } | null>(null);
+  const stick = useRef(true);
+  const started = useRef(0);
+  const booted = useRef(false);
 
-  useEffect(() => {
-    inputRef.current?.focus();
+  const append = useCallback((add: Row[]) => {
+    setRows((r) => {
+      const next = r.concat(add);
+      return next.length > MAX_ROWS ? next.slice(next.length - MAX_ROWS) : next;
+    });
   }, []);
 
-  useEffect(() => {
-    if (outputRef.current) {
-      outputRef.current.scrollTop = outputRef.current.scrollHeight;
-    }
-  }, [lines]);
+  const navigate = useCallback((href: string) => router.push(href), [router]);
 
-  const submit = useCallback(() => {
-    const raw = input.trim();
-    const cmdLine = L("cmd", raw);
+  /** Back to the page the visitor came from, or home. */
+  const leave = useCallback(() => {
+    let sameSite = false;
+    try {
+      sameSite = !!document.referrer && new URL(document.referrer).origin === location.origin;
+    } catch {}
+    if (sameSite && window.history.length > 1) router.back();
+    else router.push("/");
+  }, [router]);
 
-    if (!raw) {
-      setLines((prev) => [...prev, cmdLine]);
-      setInput("");
-      return;
-    }
-
-    setCmdHistory((prev) => [raw, ...prev]);
-    setHistIdx(-1);
-    setSavedInput("");
-    setInput("");
-
-    let cleared = false;
-    const output = run(raw, router, () => { cleared = true; });
-
-    if (cleared) {
-      setLines([]);
-    } else {
-      setLines((prev) => [...prev, cmdLine, ...output]);
-    }
-  }, [input, router]);
-
-  const handleKeyDown = useCallback(
-    (e: React.KeyboardEvent<HTMLInputElement>) => {
-      if (e.key === "Enter") {
-        submit();
-      } else if (e.key === "ArrowUp") {
-        e.preventDefault();
-        if (cmdHistory.length === 0) return;
-        if (histIdx === -1) setSavedInput(input);
-        const next = Math.min(histIdx + 1, cmdHistory.length - 1);
-        setHistIdx(next);
-        setInput(cmdHistory[next]);
-      } else if (e.key === "ArrowDown") {
-        e.preventDefault();
-        if (histIdx === -1) return;
-        const next = histIdx - 1;
-        setHistIdx(next);
-        setInput(next === -1 ? savedInput : cmdHistory[next]);
+  // The writer: takes items off the queue one at a time and types the answers.
+  const step = useCallback(() => {
+    const tick = () => {
+      timer.current = null;
+      const q = queue.current;
+      const head = q[0];
+      if (!head) {
+        setBusy(false);
+        return;
       }
+      if (head.kind === "pause") {
+        q.shift();
+        timer.current = window.setTimeout(tick, head.ms);
+        return;
+      }
+      if (head.kind === "go") {
+        q.shift();
+        navigate(head.href);
+        timer.current = window.setTimeout(tick, 0);
+        return;
+      }
+      if (head.kind === "line" && head.typed) {
+        const t = typing.current;
+        if (!t || t.id !== head.id) {
+          typing.current = { id: head.id, n: 0, total: segLen(head.segs) };
+          append([{ ...head, cut: 0 }]);
+        } else {
+          t.n += Math.max(2, Math.ceil(t.total / 60));
+          const done = t.n >= t.total;
+          const n = done ? undefined : t.n;
+          setRows((r) => r.map((x) => (x.id === t.id && x.kind === "line" ? { ...x, cut: n } : x)));
+          if (done) {
+            typing.current = null;
+            q.shift();
+          }
+        }
+        timer.current = window.setTimeout(tick, 16);
+        return;
+      }
+      q.shift();
+      append([head]);
+      const empty = head.kind === "line" && segLen(head.segs) === 0;
+      timer.current = window.setTimeout(tick, empty ? 10 : 24);
+    };
+    tick();
+  }, [append, navigate]);
+
+  const pump = useCallback(() => {
+    if (timer.current !== null || queue.current.length === 0) return;
+    setBusy(true);
+    timer.current = window.setTimeout(step, 0);
+  }, [step]);
+
+  const stopTimer = () => {
+    if (timer.current !== null) window.clearTimeout(timer.current);
+    timer.current = null;
+  };
+
+  /** Writes everything still queued at once. */
+  const flush = useCallback(() => {
+    stopTimer();
+    const t = typing.current;
+    typing.current = null;
+    const add: Row[] = [];
+    let go: string | null = null;
+    for (const it of queue.current) {
+      if (it.kind === "pause") continue;
+      if (it.kind === "go") go = it.href;
+      else if (!(t && it.id === t.id)) add.push(it.kind === "line" && it.typed ? { ...it, cut: undefined } : it);
+    }
+    queue.current = [];
+    setRows((r) => {
+      const fixed = t ? r.map((x) => (x.id === t.id && x.kind === "line" ? { ...x, cut: undefined } : x)) : r;
+      const next = fixed.concat(add);
+      return next.length > MAX_ROWS ? next.slice(next.length - MAX_ROWS) : next;
+    });
+    setBusy(false);
+    if (go) navigate(go);
+  }, [navigate]);
+
+  /** ctrl+c: stop the agents where they are. */
+  const cancel = useCallback(() => {
+    stopTimer();
+    const t = typing.current;
+    typing.current = null;
+    queue.current = [];
+    if (t) {
+      setRows((r) => r.map((x) => (x.id === t.id && x.kind === "line" ? { ...x, segs: cutSegs(x.segs, t.n), cut: undefined } : x)));
+    }
+    append([ln(f("^C"))]);
+    setBusy(false);
+  }, [append]);
+
+  const enqueue = useCallback(
+    (items: Item[]) => {
+      queue.current.push(...items);
+      if (reducedMotion()) flush();
+      else pump();
     },
-    [submit, cmdHistory, histIdx, input, savedInput]
+    [flush, pump],
   );
 
+  const submit = useCallback(
+    (raw: string) => {
+      flush();
+      stick.current = true;
+      const trimmed = raw.trim();
+      append([cmdRow(trimmed)]);
+      setInput("");
+      setHistIdx(-1);
+      setSaved("");
+      let hist = history;
+      if (trimmed && history[0] !== trimmed) {
+        hist = [trimmed, ...history].slice(0, 100);
+        setHistory(hist);
+        try {
+          sessionStorage.setItem(HISTORY_KEY, JSON.stringify(hist));
+        } catch {}
+      }
+      const { items, fx } = exec(trimmed, { history: hist, started: started.current, narrow: false });
+
+      // An agent's follow-up questions become the suggestion chips.
+      const asks = items.flatMap((it) =>
+        it.kind === "line" ? it.segs.filter((s) => s.run?.startsWith("ask ")).map((s) => s.run as string) : [],
+      );
+      setChips(asks.length ? [...asks.slice(0, 3), "help"] : DEFAULT_CHIPS);
+
+      if (fx?.clear) {
+        queue.current = [];
+        setRows([]);
+        return;
+      }
+      // Opened here, inside the key press or tap, so phones don't block it as a popup.
+      if (fx?.open) window.open(fx.open, "_blank", "noopener");
+      const tail: Item[] = fx?.go ? [{ kind: "pause", ms: 260 }, { kind: "go", href: fx.go }] : [];
+      enqueue([...items, ...tail]);
+      if (fx?.exit) window.setTimeout(leave, reducedMotion() ? 0 : 450);
+    },
+    [append, enqueue, flush, history, leave],
+  );
+
+  const runFromClick = useCallback(
+    (cmd: string) => {
+      submit(cmd);
+      // On phones, a tap shouldn't pop the keyboard open.
+      if (!coarse()) inputRef.current?.focus({ preventScroll: true });
+    },
+    [submit],
+  );
+
+  // Boot.
+  useEffect(() => {
+    started.current = Date.now();
+    if (!booted.current) {
+      booted.current = true;
+      queue.current.push(...bootItems(coarse() || window.innerWidth < 640));
+    }
+    const start = window.setTimeout(() => (reducedMotion() ? flush() : pump()), 0);
+    if (!coarse()) inputRef.current?.focus({ preventScroll: true });
+    return () => {
+      window.clearTimeout(start);
+      stopTimer();
+    };
+  }, [flush, pump]);
+
+  // Keep the shell inside the visible area when the on-screen keyboard opens.
+  useEffect(() => {
+    const vv = window.visualViewport;
+    const el = rootRef.current;
+    if (!vv || !el) return;
+    const update = () => {
+      el.style.setProperty("--vv-h", `${vv.height}px`);
+      el.style.setProperty("--vv-top", `${vv.offsetTop}px`);
+      const out = outRef.current;
+      if (out && stick.current) out.scrollTop = out.scrollHeight;
+    };
+    update();
+    vv.addEventListener("resize", update);
+    vv.addEventListener("scroll", update);
+    return () => {
+      vv.removeEventListener("resize", update);
+      vv.removeEventListener("scroll", update);
+    };
+  }, []);
+
+  // Follow the output, unless the visitor scrolled up to read.
+  useLayoutEffect(() => {
+    const out = outRef.current;
+    if (out && stick.current) out.scrollTop = out.scrollHeight;
+  }, [rows]);
+
+  // Typing anywhere goes to the prompt; ` closes the terminal.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const el = document.activeElement;
+      if (el === inputRef.current) return;
+      if (e.key === "`") {
+        e.preventDefault();
+        leave();
+        return;
+      }
+      if (e.key.length === 1 && !(el instanceof HTMLButtonElement && e.key === " ")) {
+        inputRef.current?.focus({ preventScroll: true });
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [leave]);
+
+  const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      submit(input);
+    } else if (e.key === "Tab") {
+      e.preventDefault();
+      const { value, options } = complete(input);
+      if (value !== input) setInput(value);
+      else if (options.length > 1) {
+        flush();
+        stick.current = true;
+        append([
+          cmdRow(input),
+          ln(...options.flatMap((o, i): Seg[] => [f(i ? "   " : ""), { t: o.split(" ").pop() as string, run: o, tone: "g" }])),
+        ]);
+      }
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      if (!history.length) return;
+      if (histIdx === -1) setSaved(input);
+      const n = Math.min(histIdx + 1, history.length - 1);
+      setHistIdx(n);
+      setInput(history[n]);
+    } else if (e.key === "ArrowDown") {
+      e.preventDefault();
+      if (histIdx === -1) return;
+      const n = histIdx - 1;
+      setHistIdx(n);
+      setInput(n === -1 ? saved : history[n]);
+    } else if (e.ctrlKey && e.key.toLowerCase() === "c") {
+      if (window.getSelection()?.toString()) return; // let people copy
+      e.preventDefault();
+      if (busy) cancel();
+      else {
+        append([cmdRow(input + "^C")]);
+        setInput("");
+      }
+    } else if (e.ctrlKey && e.key.toLowerCase() === "l") {
+      e.preventDefault();
+      flush();
+      setRows([]);
+    } else if (e.key === "`" && input === "") {
+      e.preventDefault();
+      leave();
+    } else if (e.key === "Escape") {
+      if (busy) flush();
+      else setInput("");
+    }
+  };
+
+  const onOutputClick = (e: React.MouseEvent) => {
+    if ((e.target as Element).closest("a,button")) return;
+    if (window.getSelection()?.toString()) return;
+    inputRef.current?.focus({ preventScroll: true });
+  };
+
+  const onScroll = () => {
+    const out = outRef.current;
+    if (out) stick.current = out.scrollHeight - out.scrollTop - out.clientHeight < 48;
+  };
+
+  const completions = input.trim() ? candidates(input).filter((c) => c !== input.trim()).slice(0, 6) : [];
+  const showing = completions.length ? completions : chips;
+
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.35 }}
-      style={{
-        position: "fixed",
-        inset: 0,
-        background: "#070908",
-        display: "flex",
-        flexDirection: "column",
-        fontFamily: "var(--font-mono), 'SF Mono', Menlo, monospace",
-        fontSize: "clamp(11px, 1.8vw, 13px)",
-        lineHeight: "1.7",
-      }}
-      onClick={() => inputRef.current?.focus()}
-    >
-      <h1 className="sr-only">Terminal</h1>
-      {/* Scrollable output */}
+    <div ref={rootRef} className="tm" data-busy={busy}>
+      <div className="tm-grid" aria-hidden />
+      <h1 className="tm-sr">Terminal</h1>
+
+      <header className="tm-bar">
+        <Link className="tm-badge" href="/" aria-label="Florian Braùn, home">
+          FB
+        </Link>
+        <span className="tm-title">
+          florian@braunf: ~ <span>— agent-sh</span>
+        </span>
+        <span className="tm-status">
+          <span className="tm-dots" aria-hidden>
+            {AGENT_COLORS.map((c) => (
+              <i key={c} style={{ background: c }} />
+            ))}
+          </span>
+          <span className="tm-status-label">
+            <b>{AGENTS}</b> agents online
+          </span>
+          <span className="tm-live" aria-hidden />
+        </span>
+        <button type="button" className="tm-exit" onClick={leave} aria-label="Exit the terminal">
+          exit <kbd aria-hidden>`</kbd>
+        </button>
+      </header>
+
       <div
-        ref={outputRef}
-        style={{
-          flex: 1,
-          overflowY: "auto",
-          padding: "clamp(20px, 4vw, 36px)",
-          paddingBottom: "12px",
-          cursor: "text",
-        }}
+        ref={outRef}
+        className="tm-out"
+        role="log"
+        aria-live="polite"
+        aria-busy={busy}
+        aria-label="Terminal output"
+        onClick={onOutputClick}
+        onScroll={onScroll}
       >
-        {lines.map((line) => (
-          <div
-            key={line.id}
-            style={{
-              color: COLORS[line.kind],
-              whiteSpace: "pre-wrap",
-              wordBreak: "break-word",
-            }}
-          >
-            {line.kind === "cmd" && (
-              <span style={{ color: GREEN, userSelect: "none", marginRight: "8px" }}>
-                {PROMPT}
-              </span>
-            )}
-            {line.text}
-          </div>
+        {rows.map((row) => (
+          <RowView key={row.id} row={row} onRun={runFromClick} />
         ))}
       </div>
 
-      {/* Input row */}
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: "8px",
-          padding: "0 clamp(20px, 4vw, 36px) clamp(20px, 4vw, 36px)",
-          flexShrink: 0,
-        }}
-      >
-        <span style={{ color: GREEN, flexShrink: 0, userSelect: "none" }}>
-          {PROMPT}
-        </span>
-        <input
-          ref={inputRef}
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          onKeyDown={handleKeyDown}
-          style={{
-            flex: 1,
-            background: "transparent",
-            border: "none",
-            outline: "none",
-            color: "#ffffff",
-            fontFamily: "inherit",
-            fontSize: "inherit",
-            lineHeight: "inherit",
-            caretColor: GREEN,
-            padding: 0,
-            minWidth: 0,
+      <div className="tm-dock">
+        <div className="tm-chips" role="group" aria-label={completions.length ? "Completions" : "Suggestions"}>
+          {showing.map((c) => (
+            <button
+              key={c}
+              type="button"
+              className="tm-chip"
+              onClick={() => {
+                if (completions.length) {
+                  setInput(c + " ");
+                  inputRef.current?.focus({ preventScroll: true });
+                } else runFromClick(c);
+              }}
+            >
+              {c.startsWith("ask ") ? (
+                <>
+                  <b>ask</b> {c.slice(4).toLowerCase()}
+                </>
+              ) : (
+                c
+              )}
+            </button>
+          ))}
+        </div>
+        <form
+          className="tm-prompt"
+          onSubmit={(e) => {
+            e.preventDefault();
+            submit(input);
           }}
-          spellCheck={false}
-          autoComplete="off"
-          autoCapitalize="off"
-          autoCorrect="off"
-        />
+        >
+          <label htmlFor="tm-input">
+            <span className="tm-host">florian@braunf</span>
+            <b>:</b>~$
+          </label>
+          <input
+            id="tm-input"
+            ref={inputRef}
+            className="tm-input"
+            value={input}
+            onChange={(e) => {
+              setInput(e.target.value);
+              setHistIdx(-1);
+              // Typing while the agents write: finish their output at once.
+              if (queue.current.length) flush();
+            }}
+            onKeyDown={onKeyDown}
+            placeholder="help, or ask anything"
+            spellCheck={false}
+            autoComplete="off"
+            autoCapitalize="off"
+            autoCorrect="off"
+            enterKeyHint="send"
+          />
+          <button type="submit" className="tm-go" disabled={!input.trim()} aria-label="Run">
+            ↵
+          </button>
+        </form>
       </div>
-    </motion.div>
+    </div>
   );
 }
