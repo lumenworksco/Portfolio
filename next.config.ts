@@ -33,6 +33,9 @@ const nextConfig: NextConfig = {
   turbopack: { root: process.cwd() },
   env: {
     NEXT_PUBLIC_POKEDEX_UPDATED: lastDataUpdate(),
+    // Vercel sets VERCEL=1 while it builds. Analytics only loads there: elsewhere its script
+    // (served by Vercel at /_vercel/insights) doesn't exist.
+    NEXT_PUBLIC_ON_VERCEL: process.env.VERCEL ? "1" : "",
   },
 };
 
