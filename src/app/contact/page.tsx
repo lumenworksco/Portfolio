@@ -471,7 +471,7 @@ export default function ContactPage() {
       <noscript>
         <style>{`.ct-map[data-state="sleep"] .ct-cell { opacity: 1; }`}</style>
       </noscript>
-      <main className="rm-main">
+      <main className="rm-main ct-main">
         <p className="rm-marker">
           {"// "}ROOM_03 CONTACT <span className="ct-marker-meta">CHANNELS [04] · ALL OPEN</span>
         </p>

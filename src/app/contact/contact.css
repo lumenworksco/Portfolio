@@ -12,6 +12,18 @@
   align-items: stretch;
 }
 
+/* The page uses the home page's width (1480px less its side padding) instead of the
+   rooms' 1080px, so the channels and map have room to breathe. The footer follows,
+   scoped to this page; the nav pill stays narrower and centred, as on the home page. */
+.ct-main,
+.rm:has(.ct-main) .rm-foot {
+  width: min(1368px, calc(100% - 2 * clamp(20px, 4vw, 56px)));
+}
+
+.ct-main .rm-giant {
+  font-size: calc(min(1368px, 100vw - 2 * clamp(20px, 4vw, 56px)) / var(--fit, 4.6));
+}
+
 .ct-marker-meta {
   white-space: nowrap;
 }
