@@ -31,7 +31,7 @@ Each of these is its own static site in its own repository.
 | --- | --- |
 | [research.braunf.com](https://research.braunf.com) | Mabushi Lab: research papers first, open-source ESP32 hardware alongside |
 | [projects.braunf.com](https://projects.braunf.com) | Lumen Studio: my personal projects portfolio |
-| [cc.braunf.com](https://cc.braunf.com) | CalmCampus |
+| [calmcampus.app](https://calmcampus.app) | CalmCampus |
 | [data.braunf.com](https://data.braunf.com) | DataCamp credentials |
 
 ## Tech Stack

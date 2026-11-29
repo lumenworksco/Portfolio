@@ -36,7 +36,7 @@ export const DESTINATIONS: Destination[] = [
   { id: "contact", label: "Contact", href: "/contact", keywords: ["contact", "email page"] },
   { id: "terminal", label: "the Terminal", href: "/terminal", keywords: ["terminal", "console", "shell"] },
   { id: "projects", label: "Personal Projects", href: "https://projects.braunf.com", external: true, keywords: ["projects", "lumen", "portfolio of projects", "personal projects"] },
-  { id: "calmcampus", label: "CalmCampus", href: "https://cc.braunf.com", external: true, keywords: ["calmcampus", "calm campus"] },
+  { id: "calmcampus", label: "CalmCampus", href: "https://calmcampus.app", external: true, keywords: ["calmcampus", "calm campus"] },
   { id: "datacamp", label: "DataCamp credentials", href: "https://data.braunf.com", external: true, keywords: ["datacamp", "certificates", "certifications", "credentials"] },
   { id: "iot", label: "the engineering lab", href: "https://research.braunf.com#engineering", external: true, keywords: ["iot", "mabushi", "esp32", "hardware"] },
   { id: "nihongo", label: "Nihongo", href: "https://nihongo.braunf.com", external: true, keywords: ["nihongo", "wanikani"] },
@@ -73,7 +73,7 @@ export const TOPICS: Topic[] = [
     answer:
       "CalmCampus is a privacy-first wellness companion for university students. It notices when stress is building up using signals the phone already has (sleep, activity, screen time) plus a short daily check-in, then offers brief, evidence-based exercises. All data stays on the device. It is developed in collaboration with KU Leuven KICK and STUVO, and Florian leads the technical side as CTO: data strategy, the AI approach and privacy-by-design. It is a wellness tool, not a medical device, and is being rebuilt as a native SwiftUI iOS app.",
     links: [
-      { label: "cc.braunf.com", href: "https://cc.braunf.com", external: true },
+      { label: "calmcampus.app", href: "https://calmcampus.app", external: true },
       { label: "GitHub", href: "https://github.com/lumenworksco/CalmCampus", external: true },
     ],
     followUps: ["What else is he building?", "What are his skills?"],
