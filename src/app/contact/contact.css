@@ -24,6 +24,12 @@
   font-size: calc(min(1368px, 100vw - 2 * clamp(20px, 4vw, 56px)) / var(--fit, 4.6));
 }
 
+/* Stop the nav bar's top margin collapsing through .rm, which pushed the room (and its
+   background gradient) 14px down the page. Belongs in room.css for every room. */
+.rm:has(.ct-main) {
+  display: flow-root;
+}
+
 .ct-marker-meta {
   white-space: nowrap;
 }
