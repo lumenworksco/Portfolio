@@ -1,0 +1,722 @@
+/* Beats (/music/): a homage to the Teenage Engineering PO-33 K.O.!, the little sampler
+   these loops were made on. Not affiliated with Teenage Engineering.
+   Imported from src/app/music/layout.tsx; everything is scoped under .po-*. */
+
+.po-stage {
+  /* Printed accents on the light body need a deep green to stay readable;
+     the LEDs glow in the site's green. */
+  --po-print: #0b7f45;
+  --po-led: #2be38a;
+  --po-ink: #232323;
+  --po-lcd-bg: #b8c3a8;
+  --po-lcd-ink: #1f2a17;
+  --po-lcd-dim: rgba(31, 42, 23, 0.2);
+  --po-lcd-mid: rgba(31, 42, 23, 0.45);
+  --po-sans: var(--display);
+  --po-pixel: var(--font-pixel), monospace;
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+  margin-top: 56px;
+}
+
+.po-stage::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 34%;
+  width: min(1000px, 120%);
+  height: 60%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  background: radial-gradient(closest-side, rgba(var(--glow), 0.16), transparent);
+  filter: blur(10px);
+  transition: opacity 0.6s ease;
+  opacity: 0.7;
+}
+
+.po-stage[data-playing="true"]::before {
+  opacity: 1;
+  animation: po-breathe 2.4s ease-in-out infinite alternate;
+}
+
+@keyframes po-breathe {
+  from {
+    transform: translate(-50%, -50%) scale(0.97);
+  }
+  to {
+    transform: translate(-50%, -50%) scale(1.04);
+  }
+}
+
+/* ---------- Device body ---------- */
+
+.po-body {
+  position: relative;
+  width: min(920px, 100%);
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: clamp(16px, 3vw, 34px);
+  padding: clamp(16px, 2.4vw, 28px);
+  border-radius: 20px;
+  background: linear-gradient(165deg, #e4e5e6 0%, #d3d5d7 45%, #c4c6c9 100%);
+  box-shadow:
+    0 40px 80px rgba(0, 0, 0, 0.65),
+    0 2px 0 rgba(255, 255, 255, 0.7) inset,
+    0 -3px 0 rgba(0, 0, 0, 0.18) inset,
+    0 0 0 1px rgba(0, 0, 0, 0.35);
+  color: var(--po-ink);
+  font-family: var(--po-sans);
+}
+
+.po-body::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0.35;
+  mix-blend-mode: multiply;
+  background-image: radial-gradient(rgba(0, 0, 0, 0.12) 1px, transparent 1.2px);
+  background-size: 5px 5px;
+}
+
+.po-left {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.po-brand {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.po-brand-name {
+  font: 700 18px var(--po-sans);
+  letter-spacing: -0.02em;
+}
+
+.po-brand-tag {
+  font: 600 9px var(--po-sans);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--po-print);
+}
+
+/* ---------- LCD ---------- */
+
+.po-lcd {
+  --p: 0;
+  position: relative;
+  padding: 12px 14px 10px;
+  border-radius: 6px;
+  background: var(--po-lcd-bg);
+  color: var(--po-lcd-ink);
+  font-family: var(--po-pixel);
+  box-shadow:
+    inset 0 3px 7px rgba(0, 0, 0, 0.35),
+    inset 0 0 0 2px #2a2a2a,
+    0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+.po-lcd::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 6px;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.05) 0 1px, transparent 1px 3px),
+    linear-gradient(135deg, rgba(255, 255, 255, 0.22), transparent 40%);
+}
+
+.po-lcd-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.po-lcd-slot {
+  font-size: clamp(26px, 4vw, 38px);
+  line-height: 1;
+  letter-spacing: 0.04em;
+}
+
+.po-lcd-icons {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 8px;
+  letter-spacing: 0.06em;
+}
+
+.po-lcd-icons [data-on="false"] {
+  opacity: 0.2;
+}
+
+.po-lcd-vol {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 1px;
+  height: 9px;
+}
+
+.po-lcd-vol i {
+  display: block;
+  width: 2px;
+  background: var(--po-lcd-dim);
+}
+
+.po-lcd-vol i[data-on="true"] {
+  background: var(--po-lcd-ink);
+}
+
+.po-lcd-title {
+  margin-top: 8px;
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  line-height: 1.5;
+  min-height: 14px;
+  overflow-wrap: anywhere;
+}
+
+/* The waveform is drawn twice: dim underneath, ink on top, clipped at the playhead (--p). */
+.po-lcd-wave {
+  position: relative;
+  height: 40px;
+  margin-top: 8px;
+}
+
+.po-lcd-bars {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: 1px;
+}
+
+.po-lcd-bars i {
+  flex: 1;
+  display: block;
+  min-width: 1px;
+  background: var(--po-lcd-dim);
+}
+
+.po-lcd-bars[data-layer="ink"] {
+  clip-path: inset(0 calc(100% - var(--p) * 100%) 0 0);
+}
+
+.po-lcd-bars[data-layer="ink"] i {
+  background: var(--po-lcd-ink);
+}
+
+.po-lcd-head {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  left: calc(var(--p) * 100%);
+  width: 2px;
+  margin-left: -1px;
+  background: var(--po-lcd-ink);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.po-lcd[data-playing="true"] .po-lcd-head {
+  opacity: 1;
+}
+
+.po-lcd-steps {
+  display: flex;
+  gap: 3px;
+  margin-top: 6px;
+}
+
+.po-lcd-steps i {
+  flex: 1;
+  height: 5px;
+  display: block;
+  background: var(--po-lcd-dim);
+}
+
+.po-lcd-steps i[data-hot="true"] {
+  background: var(--po-lcd-mid);
+}
+
+.po-lcd-steps i[data-lit="true"] {
+  background: var(--po-lcd-ink);
+}
+
+.po-lcd-time {
+  margin-top: 8px;
+  font-size: 8px;
+  letter-spacing: 0.08em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Printed function buttons ---------- */
+
+.po-fn {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.po-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 48px;
+  padding: 7px 4px 6px;
+  cursor: pointer;
+  color: var(--po-ink);
+  font: 600 9.5px var(--po-sans);
+  letter-spacing: 0.08em;
+  text-transform: lowercase;
+  border-radius: 7px;
+  border: 0;
+  background: linear-gradient(180deg, #f1f2f3 0%, #dcdee0 100%);
+  box-shadow:
+    0 3px 0 #9ea1a5,
+    0 4px 6px rgba(0, 0, 0, 0.3),
+    inset 0 1px 0 #fff;
+  transition:
+    transform 0.06s ease,
+    box-shadow 0.06s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.po-btn:hover {
+  background: linear-gradient(180deg, #fff 0%, #e4e6e8 100%);
+}
+
+.po-btn:active,
+.po-btn[data-press="true"] {
+  transform: translateY(3px);
+  box-shadow:
+    0 0 0 #9ea1a5,
+    0 1px 2px rgba(0, 0, 0, 0.3),
+    inset 0 1px 0 #fff;
+}
+
+.po-btn:focus-visible,
+.po-key:focus-visible,
+.po-row:focus-visible {
+  outline: 2px solid var(--po-led);
+  outline-offset: 3px;
+}
+
+.po-btn span {
+  color: rgba(35, 35, 35, 0.75);
+}
+
+.po-btn svg,
+.po-sign {
+  color: var(--po-print);
+}
+
+.po-sign {
+  font: 700 15px var(--po-sans);
+  line-height: 1;
+  color: var(--po-print) !important;
+}
+
+.po-led {
+  display: block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #8b8e92;
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.4);
+  transition:
+    background 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.po-led[data-on="true"] {
+  background: var(--po-led);
+  box-shadow:
+    0 0 8px var(--po-led),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.4);
+}
+
+.po-grille {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 5px;
+  width: min(220px, 70%);
+  margin-top: 2px;
+  opacity: 0.55;
+}
+
+.po-grille i {
+  display: block;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #6f7276;
+  box-shadow:
+    inset 0 1px 1px rgba(0, 0, 0, 0.6),
+    0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+/* ---------- The 4x4 key bank ---------- */
+
+.po-keys {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: clamp(8px, 1.4vw, 14px);
+  align-content: center;
+}
+
+.po-key {
+  position: relative;
+  aspect-ratio: 1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding: 9px 0 0 11px;
+  cursor: pointer;
+  border: 0;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #f6f7f8 0%, #dfe1e3 100%);
+  box-shadow:
+    0 5px 0 #8f9296,
+    0 8px 10px rgba(0, 0, 0, 0.3),
+    inset 0 1px 0 #fff;
+  transition:
+    transform 0.07s ease,
+    box-shadow 0.07s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.po-key:hover:not(:disabled) {
+  background: linear-gradient(180deg, #fff 0%, #e8eaec 100%);
+}
+
+.po-key:active:not(:disabled),
+.po-key[data-press="true"],
+.po-key[data-on="true"] {
+  transform: translateY(4px);
+  box-shadow:
+    0 1px 0 #8f9296,
+    0 2px 3px rgba(0, 0, 0, 0.3),
+    inset 0 2px 4px rgba(0, 0, 0, 0.12);
+}
+
+/* The chosen key carries the selection box, so it paints above its neighbours. */
+.po-key[data-on="true"] {
+  z-index: 2;
+}
+
+.po-key:disabled {
+  cursor: default;
+  background: linear-gradient(180deg, #d5d7d9, #c9cbce);
+  box-shadow:
+    0 3px 0 #a6a9ad,
+    inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+.po-key-n {
+  font: 700 clamp(14px, 1.8vw, 20px) var(--po-sans);
+  line-height: 1;
+  color: var(--po-print);
+}
+
+.po-key:disabled .po-key-n {
+  color: rgba(35, 35, 35, 0.32);
+}
+
+.po-key-led {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #a9acb0;
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.35);
+  transition:
+    background 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.po-key-led[data-sel="true"] {
+  background: #8fd9b3;
+}
+
+.po-key-led[data-lit="true"] {
+  background: var(--po-led);
+  box-shadow: 0 0 10px var(--po-led);
+  animation: po-blink 0.9s steps(2, jump-none) infinite;
+}
+
+@keyframes po-blink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0.45;
+  }
+}
+
+/* The agents' selection box, sitting on the chosen key. On the pale body the
+   border uses the printed green; the chips use the site's green fill. */
+.po-sel.rm-sel {
+  inset: -6px;
+  z-index: 2;
+  opacity: 1;
+  border-color: var(--po-print);
+  border-radius: 12px;
+}
+
+.po-sel.rm-sel i {
+  border-color: var(--po-print);
+}
+
+.po-sel.rm-sel span {
+  left: -1px;
+  bottom: calc(100% + 6px);
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: var(--po-led);
+  color: var(--accent-ink);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.po-sel-size {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 7px);
+  transform: translateX(-50%);
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: var(--po-print);
+  color: #fff;
+  font: 700 10px var(--mono);
+  white-space: nowrap;
+}
+
+/* ---------- Under the device: agent log, shortcuts, manifest ---------- */
+
+.po-under {
+  position: relative;
+  width: min(920px, 100%);
+  display: grid;
+  gap: 18px;
+}
+
+.po-now {
+  margin: 0;
+  max-width: none;
+}
+
+.po-now b {
+  color: var(--text);
+}
+
+.po-now em {
+  font-style: normal;
+  color: var(--accent);
+}
+
+.po-keys-hint {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 0;
+  font: 11px var(--mono);
+  letter-spacing: 0.04em;
+  color: var(--faint);
+}
+
+.po-keys-hint kbd {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  padding: 1px 6px;
+  margin-right: 6px;
+  border: 1px solid var(--line-2);
+  border-radius: 4px;
+  color: var(--dim);
+}
+
+@media (hover: none) {
+  .po-keys-hint {
+    display: none;
+  }
+}
+
+.po-manifest {
+  border: 1px solid var(--line-2);
+  border-radius: 10px;
+  background: var(--panel);
+  overflow: hidden;
+}
+
+.po-manifest-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+  font: 11px var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.po-manifest-head b {
+  color: var(--text);
+  font-weight: 400;
+}
+
+.po-manifest ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.po-row {
+  --rp: 0;
+  position: relative;
+  display: grid;
+  grid-template-columns: 3ch minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 18px;
+  width: 100%;
+  padding: 11px 14px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: transparent;
+  color: var(--dim);
+  font: 12.5px var(--mono);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    color 0.2s,
+    background 0.2s;
+}
+
+.po-manifest li:first-child .po-row {
+  border-top: 0;
+}
+
+.po-row::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform-origin: left;
+  transform: scaleX(var(--rp));
+  background: linear-gradient(90deg, rgba(var(--glow), 0.05), rgba(var(--glow), 0.14));
+  pointer-events: none;
+}
+
+.po-row:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.po-row[aria-current="true"] {
+  color: var(--text);
+}
+
+.po-row > * {
+  position: relative;
+}
+
+.po-row-n {
+  color: var(--faint);
+}
+
+.po-row[aria-current="true"] .po-row-n {
+  color: var(--accent);
+}
+
+.po-row-file {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.po-row-file small {
+  font-size: inherit;
+  color: var(--faint);
+}
+
+.po-row-time,
+.po-row-date {
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.po-row-empty {
+  padding: 10px 14px;
+  border-top: 1px dashed var(--line);
+  font: 11.5px var(--mono);
+  color: var(--faint);
+}
+
+.po-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+  .po-stage {
+    margin-top: 40px;
+  }
+
+  .po-body {
+    grid-template-columns: 1fr;
+  }
+
+  .po-keys {
+    max-width: 420px;
+    width: 100%;
+    margin: 22px auto 10px;
+  }
+}
+
+@media (max-width: 480px) {
+  .po-row {
+    grid-template-columns: 3ch minmax(0, 1fr) auto;
+    gap: 12px;
+  }
+
+  .po-row-date {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .po-key-led[data-lit="true"],
+  .po-stage[data-playing="true"]::before {
+    animation: none;
+  }
+
+  .po-btn,
+  .po-key {
+    transition: none;
+  }
+}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect, useCallback, useMemo } from "react";
-import { motion } from "framer-motion";
+import { motion, MotionConfig } from "framer-motion";
 import { Play, Pause, ChevronLeft, ChevronRight } from "lucide-react";
 import RoomShell from "@/components/room/RoomShell";
 import Giant from "@/components/room/Giant";
@@ -10,17 +10,15 @@ import { beats, TOTAL_SLOTS, type Beat } from "@/data/beats";
 
 // A homage to the Teenage Engineering PO-33 K.O!, the little sampler these loops were made on:
 // a pale aluminium body, a small LCD, a 4x4 bank of keys and a few printed buttons.
-// Not affiliated with Teenage Engineering.
+// Not affiliated with Teenage Engineering. Styles live in ./music.css.
 
-const PIXEL = "var(--font-pixel), monospace";
-const SANS = "var(--font-inter), system-ui, sans-serif";
-// Printed accents on the light body need a deep green to stay readable; the LEDs glow in the site's green.
-const ACCENT = "#0b7f45";
-const LED = "#2be38a";
-const INK = "#232323";
-const LCD_BG = "#b8c3a8";
-const LCD_INK = "#1f2a17";
-const LCD_DIM = "rgba(31,42,23,0.2)";
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+// "2026-08-20" -> "20 Aug 2026", without Date so no timezone can shift the day.
+function formatDay(iso: string): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  return `${d} ${MONTHS[m - 1]} ${y}`;
+}
 
 // 64 peak buckets -> 16, averaged. Real amplitude data throughout, nothing decorative or seeded.
 function downsample16(peaks: number[]): number[] {
@@ -42,28 +40,60 @@ function formatTime(s: number): string {
   return `${m}:${sec.toString().padStart(2, "0")}`;
 }
 
+const pad2 = (n: number) => n.toString().padStart(2, "0");
+const fileName = (b: Beat) => b.file.split("/").pop() ?? b.file;
+const bySlot = new Map(beats.map((b) => [b.slot, b]));
+
+type PressId = "play" | "prev" | "next" | "loop" | "vdn" | "vup" | `key-${number}`;
+
 export default function BeatsPage() {
   const [selected, setSelected] = useState<Beat>(beats[0]);
   const [isPlaying, setIsPlaying] = useState(false);
   const [loop, setLoop] = useState(true);
-  const [volume, setVolume] = useState(0.85);
-  const [progress, setProgress] = useState(0); // 0..1
-  const [displayTime, setDisplayTime] = useState(0);
-  const [booted, setBooted] = useState(false);
+  const [volume, setVolume] = useState(0.8);
+  const [activeStep, setActiveStep] = useState(-1);
+  const [seconds, setSeconds] = useState(0);
+  const [pressed, setPressed] = useState<PressId | null>(null);
+  const [announce, setAnnounce] = useState("");
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const rafRef = useRef<number | null>(null);
-  const lastBucketRef = useRef(-1);
+  const lcdRef = useRef<HTMLDivElement | null>(null);
+  const rowRefs = useRef(new Map<string, HTMLElement>());
+  const selectedRef = useRef(selected);
+  const pressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const steps16 = useMemo(() => downsample16(selected.peaks), [selected]);
+  const stepMean = useMemo(() => steps16.reduce((a, b) => a + b, 0) / steps16.length, [steps16]);
 
-  useEffect(() => {
-    const t = setTimeout(() => setBooted(true), 60);
-    return () => clearTimeout(t);
+  // The playhead is written straight to CSS variables every frame, so the waveform and the
+  // manifest row move smoothly without re-rendering React; the step and time change less often.
+  const paint = useCallback((frac: number) => {
+    lcdRef.current?.style.setProperty("--p", frac.toFixed(4));
+    rowRefs.current.forEach((el, id) => el.style.setProperty("--rp", id === selectedRef.current.id ? frac.toFixed(4) : "0"));
   }, []);
 
   useEffect(() => {
-    if (audioRef.current) audioRef.current.src = beats[0].file;
+    const audio = audioRef.current;
+    if (!audio) return;
+    audio.src = beats[0].file;
+    // Playing state follows the element itself, so a rejected or aborted play() never leaves it wrong.
+    const sync = () => setIsPlaying(!audio.paused);
+    const onPlay = () => {
+      sync();
+      setAnnounce(`Playing ${selectedRef.current.title}`);
+    };
+    const onPause = () => {
+      sync();
+      setAnnounce(audio.ended ? "Finished" : "Paused");
+    };
+    audio.addEventListener("play", onPlay);
+    audio.addEventListener("pause", onPause);
+    audio.addEventListener("emptied", sync);
+    return () => {
+      audio.removeEventListener("play", onPlay);
+      audio.removeEventListener("pause", onPause);
+      audio.removeEventListener("emptied", sync);
+    };
   }, []);
 
   useEffect(() => {
@@ -76,287 +106,423 @@ export default function BeatsPage() {
 
   useEffect(() => {
     if (!isPlaying) return;
+    let raf = 0;
+    let lastStep = -1;
+    let lastSec = -1;
     const tick = () => {
       const audio = audioRef.current;
       if (audio && audio.duration) {
         const frac = audio.currentTime / audio.duration;
-        const bucket = Math.floor(frac * 16);
-        if (bucket !== lastBucketRef.current) {
-          lastBucketRef.current = bucket;
-          setProgress(frac);
-          setDisplayTime(audio.currentTime);
-        }
+        paint(frac);
+        const s = Math.min(15, Math.floor(frac * 16));
+        if (s !== lastStep) setActiveStep((lastStep = s));
+        const sec = Math.floor(audio.currentTime);
+        if (sec !== lastSec) setSeconds((lastSec = sec));
       }
-      rafRef.current = requestAnimationFrame(tick);
+      raf = requestAnimationFrame(tick);
     };
-    rafRef.current = requestAnimationFrame(tick);
-    return () => {
-      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
-    };
-  }, [isPlaying]);
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [isPlaying, paint]);
 
-  const loadBeat = useCallback((beat: Beat, autoplay: boolean) => {
-    setSelected(beat);
-    setProgress(0);
-    setDisplayTime(0);
-    lastBucketRef.current = -1;
-    const audio = audioRef.current;
-    if (!audio) return;
-    audio.src = beat.file;
-    audio.currentTime = 0;
-    if (autoplay) {
-      audio.play().catch(() => setIsPlaying(false));
-      setIsPlaying(true);
-    } else {
-      setIsPlaying(false);
-    }
+  const play = useCallback(() => {
+    audioRef.current?.play().catch(() => {
+      /* Blocked or aborted by a newer source: the element's events keep the state right. */
+    });
   }, []);
+
+  const loadBeat = useCallback(
+    (beat: Beat, autoplay: boolean) => {
+      selectedRef.current = beat;
+      setSelected(beat);
+      setActiveStep(-1);
+      setSeconds(0);
+      paint(0);
+      const audio = audioRef.current;
+      if (!audio) return;
+      if (audio.src.endsWith(beat.file)) audio.currentTime = 0;
+      else audio.src = beat.file;
+      if (autoplay) play();
+      else setAnnounce(`${beat.title}, slot ${beat.slot}`);
+    },
+    [paint, play],
+  );
 
   const togglePlay = useCallback(() => {
     const audio = audioRef.current;
     if (!audio) return;
-    if (isPlaying) {
-      audio.pause();
-      setIsPlaying(false);
-    } else {
-      audio.play().catch(() => setIsPlaying(false));
-      setIsPlaying(true);
-    }
-  }, [isPlaying]);
+    if (audio.paused) play();
+    else audio.pause();
+  }, [play]);
 
   const step = useCallback(
     (dir: number) => {
-      const i = beats.findIndex((b) => b.id === selected.id);
-      loadBeat(beats[(i + dir + beats.length) % beats.length], isPlaying);
+      const i = beats.findIndex((b) => b.id === selectedRef.current.id);
+      loadBeat(beats[(i + dir + beats.length) % beats.length], !!audioRef.current && !audioRef.current.paused);
     },
-    [selected, isPlaying, loadBeat],
+    [loadBeat],
+  );
+
+  const toggleLoop = useCallback(() => {
+    setLoop(!loop);
+    setAnnounce(`Loop ${loop ? "off" : "on"}`);
+  }, [loop]);
+
+  const bumpVol = useCallback(
+    (d: number) => {
+      const next = Math.min(1, Math.max(0, Math.round((volume + d) * 10) / 10));
+      setVolume(next);
+      setAnnounce(`Volume ${Math.round(next * 100)}%`);
+    },
+    [volume],
   );
 
   const handleEnded = useCallback(() => {
-    if (!loop) {
-      setIsPlaying(false);
-      setProgress(0);
-      setDisplayTime(0);
-      lastBucketRef.current = -1;
-    }
-  }, [loop]);
+    // Only reached with loop off: the loop stops and the playhead returns to the start.
+    setActiveStep(-1);
+    setSeconds(0);
+    paint(0);
+  }, [paint]);
 
-  const activeStep = isPlaying ? Math.floor(progress * 16) : -1;
+  // Keyboard: the printed key dips as if pressed, then the action runs.
+  const press = useCallback((id: PressId) => {
+    setPressed(id);
+    if (pressTimer.current) clearTimeout(pressTimer.current);
+    pressTimer.current = setTimeout(() => setPressed(null), 140);
+  }, []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      const k = e.key;
+      if (k === " ") {
+        // Space on a focused button presses that button; elsewhere it plays and pauses.
+        if (t && /^(BUTTON|A)$/.test(t.tagName)) return;
+        e.preventDefault();
+        press("play");
+        togglePlay();
+      } else if (k === "ArrowLeft") {
+        press("prev");
+        step(-1);
+      } else if (k === "ArrowRight") {
+        press("next");
+        step(1);
+      } else if (k === "l" || k === "L") {
+        press("loop");
+        toggleLoop();
+      } else if (k === "-" || k === "_") {
+        press("vdn");
+        bumpVol(-0.1);
+      } else if (k === "+" || k === "=") {
+        press("vup");
+        bumpVol(0.1);
+      } else if (/^[1-9]$/.test(k)) {
+        const beat = bySlot.get(Number(k));
+        if (beat) {
+          press(`key-${beat.slot}`);
+          loadBeat(beat, true);
+        }
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [press, togglePlay, step, toggleLoop, bumpVol, loadBeat]);
+
+  useEffect(() => () => {
+    if (pressTimer.current) clearTimeout(pressTimer.current);
+  }, []);
+
+  // Lock screen and headset controls.
+  useEffect(() => {
+    if (!("mediaSession" in navigator)) return;
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: selected.title,
+      artist: "Florian Braùn",
+      album: "Beats · made on a PO-33 K.O.!",
+    });
+  }, [selected]);
+
+  useEffect(() => {
+    if (!("mediaSession" in navigator)) return;
+    const ms = navigator.mediaSession;
+    ms.playbackState = isPlaying ? "playing" : "paused";
+  }, [isPlaying]);
+
+  useEffect(() => {
+    if (!("mediaSession" in navigator)) return;
+    const ms = navigator.mediaSession;
+    const set = (a: MediaSessionAction, h: MediaSessionActionHandler | null) => {
+      try {
+        ms.setActionHandler(a, h);
+      } catch {
+        /* Unsupported action in this browser. */
+      }
+    };
+    set("play", play);
+    set("pause", () => audioRef.current?.pause());
+    set("previoustrack", () => step(-1));
+    set("nexttrack", () => step(1));
+    return () => (["play", "pause", "previoustrack", "nexttrack"] as const).forEach((a) => set(a, null));
+  }, [play, step]);
+
   const vol = Math.round(volume * 100);
-  const bumpVol = (d: number) => setVolume((v) => Math.min(1, Math.max(0, Math.round((v + d) * 100) / 100)));
+  const emptyFrom = beats.length + 1;
 
   return (
     <RoomShell room="beats" current="/music/">
       <audio ref={audioRef} onEnded={handleEnded} preload="metadata" />
-
-      <main className="rm-main po-main">
-        <p className="rm-marker">
-          {"// "}ROOM_02 BEATS{" "}
-          <span>
-            LOOPS [{String(beats.length).padStart(2, "0")}/{TOTAL_SLOTS}] · MADE ON A PO-33 K.O.!
-          </span>
-        </p>
-        <Giant fit={3.2} label="Beats: loops made on a PO-33 K.O.!">
-          BEATS
-        </Giant>
-        <p className="rm-log">
-          <span className="rm-log-who">florian&gt;</span>
-          <span>
-            <TypewriterText
-              segments={[
-                { text: "Loops I made on a pocket-sized sampler. " },
-                { text: "Press a lit key to play one.", style: { color: "var(--text)", fontWeight: 700 } },
-              ]}
-              startDelay={250}
-            />
-            <span className="rm-caret" aria-hidden="true" />
-          </span>
-        </p>
-
-        <div className="po-stage">
-      <motion.div
-        className="po-body"
-        initial={{ opacity: 0, y: 16, rotate: -0.6 }}
-        animate={booted ? { opacity: 1, y: 0, rotate: 0 } : { opacity: 0, y: 16, rotate: -0.6 }}
-        transition={{ duration: 0.5, ease: "easeOut" }}
-      >
-        {/* Left: brand, LCD, printed buttons */}
-        <div className="po-left">
-          <div className="po-brand">
-            <span className="po-brand-name">pocket operator</span>
-            <span className="po-brand-tag">made on a PO-33 K.O.!</span>
-          </div>
-
-          <div className="po-lcd" role="status" aria-live="polite">
-            <div className="po-lcd-top">
-              <span className="po-lcd-slot">{selected.slot.toString().padStart(2, "0")}</span>
-              <div className="po-lcd-icons">
-                <span style={{ opacity: isPlaying ? 1 : 0.2 }}>▶</span>
-                <span style={{ opacity: loop ? 1 : 0.2 }}>LP</span>
-                <span>V{vol.toString().padStart(3, "0")}</span>
-              </div>
-            </div>
-            <p className="po-lcd-title">{selected.title.toUpperCase()}</p>
-
-            <div className="po-lcd-wave" aria-hidden="true">
-              {selected.peaks.map((v, i) => {
-                const played = i / selected.peaks.length <= progress;
-                return (
-                  <i key={i} style={{ height: `${Math.max(10, v * 100)}%`, background: played ? LCD_INK : LCD_DIM }} />
-                );
-              })}
-            </div>
-
-            <div className="po-lcd-steps" aria-hidden="true">
-              {steps16.map((v, i) => {
-                const hot = v > 0.55;
-                const lit = i === activeStep;
-                return <i key={i} style={{ background: lit ? LCD_INK : hot ? "rgba(31,42,23,0.45)" : LCD_DIM }} />;
-              })}
-            </div>
-
-            <p className="po-lcd-time">
-              {formatTime(displayTime)} / {formatTime(selected.duration)}
-            </p>
-          </div>
-
-          <div className="po-fn">
-            <button type="button" className="po-btn po-btn-wide" onClick={togglePlay} aria-label={isPlaying ? "Pause" : "Play"}>
-              {isPlaying ? <Pause size={15} fill="currentColor" /> : <Play size={15} fill="currentColor" />}
-              <span>{isPlaying ? "pause" : "play"}</span>
-            </button>
-            <button type="button" className="po-btn" onClick={() => step(-1)} aria-label="Previous sound">
-              <ChevronLeft size={15} />
-              <span>sound</span>
-            </button>
-            <button type="button" className="po-btn" onClick={() => step(1)} aria-label="Next sound">
-              <ChevronRight size={15} />
-              <span>sound</span>
-            </button>
-            <button type="button" className="po-btn" onClick={() => setLoop((v) => !v)} aria-pressed={loop} aria-label="Toggle loop">
-              <i className="po-led" data-on={loop} />
-              <span>loop</span>
-            </button>
-            <button type="button" className="po-btn" onClick={() => bumpVol(-0.1)} aria-label="Volume down">
-              <span className="po-sign">−</span>
-              <span>vol</span>
-            </button>
-            <button type="button" className="po-btn" onClick={() => bumpVol(0.1)} aria-label="Volume up">
-              <span className="po-sign">+</span>
-              <span>vol</span>
-            </button>
-          </div>
-
-          <div className="po-grille" aria-hidden="true">
-            {Array.from({ length: 24 }).map((_, i) => (
-              <i key={i} />
-            ))}
-          </div>
-        </div>
-
-        {/* Right: the 4x4 key bank, also the track list */}
-        <div className="po-keys" role="group" aria-label="Loops">
-          {Array.from({ length: TOTAL_SLOTS }).map((_, i) => {
-            const slotNum = i + 1;
-            const beat = beats.find((b) => b.slot === slotNum);
-            const on = !!beat && selected.id === beat.id;
-            return (
-              <button
-                key={slotNum}
-                type="button"
-                className="po-key"
-                data-on={on}
-                data-empty={!beat}
-                disabled={!beat}
-                onClick={() => beat && loadBeat(beat, true)}
-                aria-label={beat ? `Play ${beat.title}` : `Empty slot ${slotNum}`}
-                aria-pressed={beat ? on : undefined}
-              >
-                <span className="po-key-n" style={{ color: beat ? ACCENT : "rgba(35,35,35,0.35)" }}>
-                  {slotNum}
-                </span>
-                {beat && <i className="po-key-led" data-lit={on && isPlaying} data-sel={on} />}
-              </button>
-            );
-          })}
-        </div>
-      </motion.div>
-
-      <p className="po-foot">
-        <span>{">"}</span> {beats.length} loop{beats.length === 1 ? "" : "s"} recorded so far · slot{" "}
-        {selected.slot.toString().padStart(2, "0")} made{" "}
-        {new Date(selected.madeOn).toLocaleDateString("en-GB", { month: "short", day: "numeric", year: "numeric" })} · more loading soon
+      <p className="po-sr" role="status" aria-live="polite">
+        {announce}
       </p>
-        </div>
-      </main>
 
-      <style>{`
-        .po-stage { position:relative; display:flex; flex-direction:column; align-items:center; gap:18px; margin-top:48px; font-family:${SANS}; }
-        .po-stage::before { content:""; position:absolute; left:50%; top:46%; width:min(1000px, 120%); height:70%; transform:translate(-50%,-50%); pointer-events:none;
-          background: radial-gradient(closest-side, rgba(43,227,138,0.16), transparent); filter: blur(10px); }
+      <MotionConfig reducedMotion="user">
+        <main className="rm-main po-main">
+          <p className="rm-marker">
+            {"// "}ROOM_02 BEATS{" "}
+            <span>
+              LOOPS [{pad2(beats.length)}/{TOTAL_SLOTS}] · MADE ON A PO-33 K.O.!
+            </span>
+          </p>
+          <Giant fit={3.2} label="Beats: loops made on a PO-33 K.O.!">
+            BEATS
+          </Giant>
+          <p className="rm-log">
+            <span className="rm-log-who">florian&gt;</span>
+            <span>
+              <TypewriterText
+                segments={[
+                  { text: "Loops I made on a pocket-sized sampler. " },
+                  { text: "Press a lit key to play one.", style: { color: "var(--text)", fontWeight: 700 } },
+                ]}
+                startDelay={250}
+              />
+              <span className="rm-caret" aria-hidden="true" />
+            </span>
+          </p>
 
-        .po-body { position:relative; width:min(920px, 100%); display:grid; grid-template-columns: minmax(0,1.15fr) minmax(0,1fr); gap:clamp(16px,3vw,34px); padding:clamp(16px,2.4vw,28px);
-          border-radius:20px; background: linear-gradient(165deg, #e4e5e6 0%, #d3d5d7 45%, #c4c6c9 100%);
-          box-shadow: 0 40px 80px rgba(0,0,0,0.65), 0 2px 0 rgba(255,255,255,0.7) inset, 0 -3px 0 rgba(0,0,0,0.18) inset, 0 0 0 1px rgba(0,0,0,0.35); color:${INK}; }
-        .po-body::before { content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none; opacity:0.35; mix-blend-mode:multiply;
-          background-image: radial-gradient(rgba(0,0,0,0.12) 1px, transparent 1.2px); background-size: 5px 5px; }
+          <div className="po-stage" data-playing={isPlaying}>
+            <motion.div
+              className="po-body"
+              initial={{ opacity: 0, y: 16, rotate: -0.6 }}
+              animate={{ opacity: 1, y: 0, rotate: 0 }}
+              transition={{ duration: 0.5, ease: "easeOut", delay: 0.06 }}
+            >
+              {/* Left: brand, LCD, printed buttons */}
+              <div className="po-left">
+                <div className="po-brand">
+                  <span className="po-brand-name">pocket operator</span>
+                  <span className="po-brand-tag">made on a PO-33 K.O.!</span>
+                </div>
 
-        .po-left { position:relative; display:flex; flex-direction:column; gap:14px; min-width:0; }
-        .po-brand { display:flex; align-items:baseline; justify-content:space-between; gap:10px; flex-wrap:wrap; }
-        .po-brand-name { font:800 17px ${SANS}; letter-spacing:-0.01em; color:${INK}; }
-        .po-brand-tag { font:600 9px ${SANS}; letter-spacing:0.12em; text-transform:uppercase; color:${ACCENT}; }
+                <div className="po-lcd" ref={lcdRef} data-playing={isPlaying} aria-hidden="true">
+                  <div className="po-lcd-top">
+                    <span className="po-lcd-slot">{pad2(selected.slot)}</span>
+                    <div className="po-lcd-icons">
+                      <span data-on={isPlaying}>▶</span>
+                      <span data-on={loop}>LP</span>
+                      <span className="po-lcd-vol">
+                        {Array.from({ length: 5 }, (_, i) => (
+                          <i key={i} data-on={vol >= (i + 1) * 20} style={{ height: `${(i + 1) * 20}%` }} />
+                        ))}
+                      </span>
+                      <span>V{vol.toString().padStart(3, "0")}</span>
+                    </div>
+                  </div>
+                  <p className="po-lcd-title">{selected.title.toUpperCase()}</p>
 
-        .po-lcd { position:relative; padding:12px 14px 10px; border-radius:6px; background:${LCD_BG}; color:${LCD_INK}; font-family:${PIXEL};
-          box-shadow: inset 0 3px 7px rgba(0,0,0,0.35), inset 0 0 0 2px #2a2a2a, 0 1px 0 rgba(255,255,255,0.6); }
-        .po-lcd::after { content:""; position:absolute; inset:0; border-radius:6px; pointer-events:none; background: repeating-linear-gradient(0deg, rgba(0,0,0,0.05) 0 1px, transparent 1px 3px), linear-gradient(135deg, rgba(255,255,255,0.22), transparent 40%); }
-        .po-lcd-top { display:flex; align-items:center; justify-content:space-between; gap:10px; }
-        .po-lcd-slot { font-size:clamp(26px,4vw,38px); line-height:1; letter-spacing:0.04em; }
-        .po-lcd-icons { display:flex; gap:10px; font-size:8px; letter-spacing:0.06em; }
-        .po-lcd-title { margin-top:8px; font-size:9px; letter-spacing:0.08em; line-height:1.5; min-height:14px; overflow-wrap:anywhere; }
-        .po-lcd-wave { display:flex; align-items:flex-end; gap:1px; height:40px; margin-top:8px; }
-        .po-lcd-wave i { flex:1; display:block; min-width:1px; transition: background .12s linear; }
-        .po-lcd-steps { display:flex; gap:3px; margin-top:6px; }
-        .po-lcd-steps i { flex:1; height:5px; display:block; transition: background .08s linear; }
-        .po-lcd-time { margin-top:8px; font-size:8px; letter-spacing:0.08em; text-align:right; }
+                  <div className="po-lcd-wave">
+                    {(["dim", "ink"] as const).map((layer) => (
+                      <div key={layer} className="po-lcd-bars" data-layer={layer}>
+                        {selected.peaks.map((v, i) => (
+                          <i key={i} style={{ height: `${Math.max(10, v * 100)}%` }} />
+                        ))}
+                      </div>
+                    ))}
+                    <span className="po-lcd-head" />
+                  </div>
 
-        .po-fn { display:grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap:8px; }
-        .po-btn { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; min-height:48px; padding:7px 4px 6px; cursor:pointer; color:${INK};
-          font:700 9px ${SANS}; letter-spacing:0.08em; text-transform:lowercase; border-radius:7px; border:0;
-          background: linear-gradient(180deg, #f1f2f3 0%, #dcdee0 100%); box-shadow: 0 3px 0 #9ea1a5, 0 4px 6px rgba(0,0,0,0.3), inset 0 1px 0 #fff; transition: transform .06s ease, box-shadow .06s ease; -webkit-tap-highlight-color: transparent; }
-        .po-btn:hover { background: linear-gradient(180deg, #fff 0%, #e4e6e8 100%); }
-        .po-btn:active { transform: translateY(3px); box-shadow: 0 0 0 #9ea1a5, 0 1px 2px rgba(0,0,0,0.3), inset 0 1px 0 #fff; }
-        .po-btn:focus-visible, .po-key:focus-visible { outline:2px solid ${LED}; outline-offset:3px; }
-        .po-btn span { color:rgba(35,35,35,0.75); }
-        .po-btn-wide { grid-column: span 1; }
-        .po-btn-wide svg { color:${ACCENT}; }
-        .po-sign { font:800 15px ${SANS}; line-height:1; color:${ACCENT} !important; }
-        .po-led { display:block; width:7px; height:7px; border-radius:50%; background:#8b8e92; box-shadow: inset 0 1px 1px rgba(0,0,0,0.4); transition: background .15s ease, box-shadow .15s ease; }
-        .po-led[data-on="true"] { background:${LED}; box-shadow: 0 0 8px ${LED}, inset 0 0 0 1px rgba(255,255,255,0.4); }
+                  <div className="po-lcd-steps">
+                    {steps16.map((v, i) => (
+                      <i key={i} data-hot={v > stepMean} data-lit={i === activeStep && isPlaying} />
+                    ))}
+                  </div>
 
-        .po-grille { display:grid; grid-template-columns: repeat(12, 1fr); gap:5px; width:min(220px,70%); margin-top:2px; opacity:0.55; }
-        .po-grille i { display:block; aspect-ratio:1; border-radius:50%; background:#6f7276; box-shadow: inset 0 1px 1px rgba(0,0,0,0.6), 0 1px 0 rgba(255,255,255,0.6); }
+                  <p className="po-lcd-time">
+                    {formatTime(seconds)} / {formatTime(selected.duration)}
+                  </p>
+                </div>
 
-        .po-keys { position:relative; display:grid; grid-template-columns: repeat(4, 1fr); gap:clamp(8px,1.4vw,14px); align-content:center; }
-        .po-key { position:relative; aspect-ratio:1; display:flex; align-items:flex-start; justify-content:flex-start; padding:9px 0 0 11px; cursor:pointer; border:0; border-radius:10px;
-          background: linear-gradient(180deg, #f6f7f8 0%, #dfe1e3 100%); box-shadow: 0 5px 0 #8f9296, 0 8px 10px rgba(0,0,0,0.3), inset 0 1px 0 #fff; transition: transform .07s ease, box-shadow .07s ease; -webkit-tap-highlight-color: transparent; }
-        .po-key:hover:not(:disabled) { background: linear-gradient(180deg, #fff 0%, #e8eaec 100%); }
-        .po-key:active:not(:disabled), .po-key[data-on="true"] { transform: translateY(4px); box-shadow: 0 1px 0 #8f9296, 0 2px 3px rgba(0,0,0,0.3), inset 0 2px 4px rgba(0,0,0,0.12); }
-        .po-key[data-empty="true"] { cursor:default; background: linear-gradient(180deg, #d5d7d9, #c9cbce); box-shadow: 0 3px 0 #a6a9ad, inset 0 1px 0 rgba(255,255,255,0.5); }
-        .po-key-n { font:800 clamp(14px,1.8vw,20px) ${SANS}; line-height:1; }
-        .po-key-led { position:absolute; right:10px; bottom:10px; width:8px; height:8px; border-radius:50%; background:#a9acb0; box-shadow: inset 0 1px 1px rgba(0,0,0,0.35); transition: background .15s ease, box-shadow .15s ease; }
-        .po-key-led[data-sel="true"] { background:#8fd9b3; }
-        .po-key-led[data-lit="true"] { background:${LED}; box-shadow: 0 0 10px ${LED}; animation: po-blink 0.9s steps(2, jump-none) infinite; }
-        @keyframes po-blink { 0%,49% { opacity:1; } 50%,100% { opacity:0.45; } }
+                <div className="po-fn">
+                  <button
+                    type="button"
+                    className="po-btn"
+                    data-press={pressed === "play"}
+                    onClick={togglePlay}
+                    aria-label={isPlaying ? "Pause" : "Play"}
+                  >
+                    {isPlaying ? <Pause size={15} fill="currentColor" /> : <Play size={15} fill="currentColor" />}
+                    <span>{isPlaying ? "pause" : "play"}</span>
+                  </button>
+                  <button type="button" className="po-btn" data-press={pressed === "prev"} onClick={() => step(-1)} aria-label="Previous sound">
+                    <ChevronLeft size={15} />
+                    <span>sound</span>
+                  </button>
+                  <button type="button" className="po-btn" data-press={pressed === "next"} onClick={() => step(1)} aria-label="Next sound">
+                    <ChevronRight size={15} />
+                    <span>sound</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="po-btn"
+                    data-press={pressed === "loop"}
+                    onClick={toggleLoop}
+                    aria-pressed={loop}
+                    aria-label="Loop"
+                  >
+                    <i className="po-led" data-on={loop} />
+                    <span>loop</span>
+                  </button>
+                  <button type="button" className="po-btn" data-press={pressed === "vdn"} onClick={() => bumpVol(-0.1)} aria-label="Volume down">
+                    <span className="po-sign">−</span>
+                    <span>vol</span>
+                  </button>
+                  <button type="button" className="po-btn" data-press={pressed === "vup"} onClick={() => bumpVol(0.1)} aria-label="Volume up">
+                    <span className="po-sign">+</span>
+                    <span>vol</span>
+                  </button>
+                </div>
 
-        .po-foot { margin:6px 0 0; font:12px var(--mono); color:var(--faint); text-align:center; max-width:640px; }
-        .po-foot span { color:var(--accent); }
+                <div className="po-grille" aria-hidden="true">
+                  {Array.from({ length: 24 }, (_, i) => (
+                    <i key={i} />
+                  ))}
+                </div>
+              </div>
 
-        @media (max-width: 760px) {
-          .po-body { grid-template-columns: 1fr; }
-          .po-keys { max-width:420px; width:100%; margin:0 auto; }
-        }
-        @media (prefers-reduced-motion: reduce) { .po-key-led[data-lit="true"] { animation:none; } }
-      `}</style>
+              {/* Right: the 4x4 key bank, also the track list */}
+              <div className="po-keys" role="group" aria-label="Loops">
+                {Array.from({ length: TOTAL_SLOTS }, (_, i) => {
+                  const slotNum = i + 1;
+                  const beat = bySlot.get(slotNum);
+                  const on = !!beat && selected.id === beat.id;
+                  return (
+                    <button
+                      key={slotNum}
+                      type="button"
+                      className="po-key"
+                      data-on={on}
+                      data-press={pressed === `key-${slotNum}`}
+                      disabled={!beat}
+                      onClick={() => beat && loadBeat(beat, true)}
+                      aria-label={beat ? `Play ${beat.title}` : `Empty slot ${slotNum}`}
+                      aria-pressed={beat ? on : undefined}
+                    >
+                      <span className="po-key-n">{slotNum}</span>
+                      {beat && <i className="po-key-led" data-lit={on && isPlaying} data-sel={on} />}
+                      {on && (
+                        <motion.span
+                          layoutId="po-sel"
+                          className="rm-sel po-sel"
+                          aria-hidden="true"
+                          transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                        >
+                          <i />
+                          <i />
+                          <i />
+                          <i />
+                          <span style={i % 4 === 3 ? { left: "auto", right: -1 } : undefined}>{fileName(beat)}</span>
+                          <b className="po-sel-size">{formatTime(beat.duration)}</b>
+                        </motion.span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </motion.div>
+
+            <div className="po-under">
+              <p className="rm-log po-now" aria-hidden="true">
+                <span className="rm-log-who">po-33&gt;</span>
+                <span>
+                  {isPlaying ? (
+                    <>
+                      <em>playing</em> slot {pad2(selected.slot)} · <b>{selected.title}</b> · {formatTime(seconds)} / {formatTime(selected.duration)}
+                      {loop ? " · looping" : " · once"}
+                    </>
+                  ) : (
+                    <>
+                      slot {pad2(selected.slot)} armed · <b>{selected.title}</b> · {seconds > 0 ? "paused" : "press play"}
+                    </>
+                  )}
+                </span>
+              </p>
+
+              <p className="po-keys-hint" aria-label="Keyboard shortcuts">
+                <span>
+                  <kbd>space</kbd>play
+                </span>
+                <span>
+                  <kbd>←</kbd>
+                  <kbd>→</kbd>sound
+                </span>
+                <span>
+                  <kbd>1</kbd>–<kbd>{beats.length}</kbd>slot
+                </span>
+                <span>
+                  <kbd>L</kbd>loop
+                </span>
+                <span>
+                  <kbd>−</kbd>
+                  <kbd>+</kbd>vol
+                </span>
+              </p>
+
+              <section className="po-manifest" aria-label="All loops">
+                <header className="po-manifest-head">
+                  <span>
+                    {"// "}
+                    <b>manifest</b>
+                  </span>
+                  <span>
+                    {pad2(beats.length)}/{TOTAL_SLOTS} slots
+                  </span>
+                </header>
+                <ol>
+                  {beats.map((b) => (
+                    <li key={b.id}>
+                      <button
+                        type="button"
+                        className="po-row"
+                        ref={(el) => {
+                          if (el) rowRefs.current.set(b.id, el);
+                          else rowRefs.current.delete(b.id);
+                        }}
+                        aria-current={b.id === selected.id}
+                        onClick={() => loadBeat(b, true)}
+                        aria-label={`Play ${b.title}, ${b.duration} seconds, made ${formatDay(b.madeOn)}`}
+                      >
+                        <span className="po-row-n">{pad2(b.slot)}</span>
+                        <span className="po-row-file">
+                          {b.title} <small>· {fileName(b)}</small>
+                        </span>
+                        <span className="po-row-time">{formatTime(b.duration)}</span>
+                        <span className="po-row-date">{formatDay(b.madeOn)}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+                {emptyFrom <= TOTAL_SLOTS && (
+                  <p className="po-row-empty">
+                    {pad2(emptyFrom)}–{TOTAL_SLOTS} · empty · more loading soon
+                  </p>
+                )}
+              </section>
+            </div>
+          </div>
+        </main>
+      </MotionConfig>
     </RoomShell>
   );
 }
