@@ -1,14 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { RouteStyles } from "./_routes/styles";
+import MissingPath from "./_routes/MissingPath";
 
 // Exported as out/404.html, which GitHub Pages serves for any unknown path.
 export const metadata: Metadata = {
   title: "Page not found",
   robots: { index: false, follow: true },
 };
-
-const GREEN = "#2be38a";
-const INK = "#03150b";
 
 const LINKS = [
   { href: "/", label: "Home" },
@@ -18,61 +17,51 @@ const LINKS = [
 
 export default function NotFound() {
   return (
-    <main
-      style={{
-        minHeight: "100vh",
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: "18px",
-        padding: "24px",
-        textAlign: "center",
-        background: `radial-gradient(600px 400px at 50% 40%, rgba(43,227,138,0.12), transparent 70%), #070908`,
-        color: "rgba(255,255,255,0.7)",
-      }}
-    >
-      <p
-        aria-hidden="true"
-        style={{
-          margin: 0,
-          fontSize: "clamp(110px, 28vw, 220px)",
-          fontFamily: "var(--font-display), sans-serif",
-          fontWeight: 800,
-          lineHeight: 0.85,
-          letterSpacing: "-0.05em",
-          color: GREEN,
-          textShadow: "0 0 60px rgba(43,227,138,0.35)",
-        }}
-      >
-        404
-      </p>
-      <h1 style={{ margin: 0, fontSize: "24px", fontWeight: 600, color: "#fff", fontFamily: "var(--font-display), sans-serif" }}>
-        Nothing written here yet
-      </h1>
-      <p style={{ margin: 0, fontSize: "15px", maxWidth: "400px", lineHeight: 1.6 }}>
-        The agents searched the whole site and could not find this page. Try one of these instead.
-      </p>
-      <nav aria-label="Pages" style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "10px", marginTop: "8px" }}>
-        {LINKS.map((l, i) => (
-          <Link
-            key={l.href}
-            href={l.href}
-            style={{
-              padding: "11px 18px",
-              borderRadius: "8px",
-              fontSize: "14px",
-              fontWeight: 600,
-              textDecoration: "none",
-              color: i === 0 ? INK : "rgba(255,255,255,0.85)",
-              background: i === 0 ? GREEN : "transparent",
-              border: `1px solid ${i === 0 ? GREEN : "rgba(255,255,255,0.18)"}`,
-            }}
-          >
-            {l.label}
-          </Link>
-        ))}
-      </nav>
+    <main className="rt-shell">
+      <RouteStyles />
+      <div className="rt-grid" aria-hidden="true" />
+      <div className="rt-grain" aria-hidden="true" />
+      <div className="rt-card">
+        <p className="rt-marker">
+          {"// "}
+          <span>404</span>
+        </p>
+        <p className="rt-big" aria-hidden="true">
+          404
+        </p>
+        <h1 className="rt-title">Nothing written here yet</h1>
+        <p className="rt-text">The agents searched the whole site and could not find this page. Try one of these instead.</p>
+        <ul className="rt-log" aria-label="What the agents did">
+          <li>
+            <b>search</b>
+            <span>
+              looking for <MissingPath />
+            </span>
+          </li>
+          <li>
+            <b>search</b>
+            <span>checked / · /pokedex/ · /music/ · /contact/</span>
+          </li>
+          <li>
+            <b>search</b>
+            <span>0 matches</span>
+          </li>
+          <li>
+            <b>writer</b>
+            <span>
+              nothing to write
+              <span className="rt-cursor" aria-hidden="true" />
+            </span>
+          </li>
+        </ul>
+        <nav aria-label="Pages" className="rt-links">
+          {LINKS.map((l, i) => (
+            <Link key={l.href} href={l.href} className={i === 0 ? "rt-btn rt-primary" : "rt-btn"}>
+              {l.label}
+            </Link>
+          ))}
+        </nav>
+      </div>
     </main>
   );
 }
