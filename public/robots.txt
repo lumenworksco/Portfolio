@@ -2,7 +2,8 @@ User-agent: *
 Allow: /
 Disallow: /agent/
 Disallow: /orb/
-Disallow: /terminal/
 Disallow: /now/
+Disallow: /research/
+Disallow: /terminal/
 
 Sitemap: https://braunf.com/sitemap.xml
