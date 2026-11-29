@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef } from "react";
-import { Music } from "lucide-react";
 
 const NOTE_FREQS: Record<string, number> = {
   B4: 493.88,
@@ -126,37 +125,18 @@ export default function ChiptuneMusic({
 
   return (
     <button
+      type="button"
       onClick={onToggle}
       aria-pressed={enabled}
       aria-label={enabled ? "Mute background music" : "Play background music"}
-      style={{
-        position: "fixed",
-        top: "16px",
-        right: "16px",
-        zIndex: 30,
-        display: "flex",
-        alignItems: "center",
-        gap: "6px",
-        padding: "6px 10px 5px",
-        borderRadius: "6px",
-        background: enabled ? "rgba(16,185,129,0.15)" : "linear-gradient(180deg, #F7F4E3 0%, #EAE5C8 100%)",
-        border: `2px solid ${enabled ? "#10b981" : "#1C1C1C"}`,
-        color: enabled ? "#0d7a5f" : "rgba(28,28,28,0.7)",
-        cursor: "pointer",
-        boxShadow: "0 3px 10px rgba(0,0,0,0.35)",
-        transition: "background 0.2s ease, border-color 0.2s ease, color 0.2s ease",
-      }}
+      className="rm-tool"
     >
-      <Music size={13} className={enabled ? "pulse-dot" : undefined} />
-      <span
-        style={{
-          fontSize: "8px",
-          fontFamily: "var(--font-pixel), monospace",
-          letterSpacing: "0.06em",
-        }}
-      >
-        {enabled ? "MUSIC ON" : "MUSIC OFF"}
+      <span className="rm-tool-eq" aria-hidden="true">
+        <i />
+        <i />
+        <i />
       </span>
+      {enabled ? "Music on" : "Music off"}
     </button>
   );
 }

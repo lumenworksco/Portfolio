@@ -1,13 +1,14 @@
-/* Home page (/): black and signal red, an agent swarm on top. */
+/* Home page (/): near-black and signal green, an agent swarm on top. */
 
 .hp {
-  --bg: #08080a;
-  --panel: #0f0f12;
-  --panel-2: #141418;
-  --line: #222228;
-  --line-2: #2e2e36;
-  --red: #ff3b2f;
-  --red-deep: #b81d14;
+  --bg: #070908;
+  --panel: #0d100e;
+  --panel-2: #121613;
+  --line: #1d231f;
+  --line-2: #29312c;
+  --accent: #2be38a;
+  --accent-deep: #0c7a48;
+  --accent-ink: #03150b;
   --text: #f3f1ee;
   --dim: #a3a1a8;
   --faint: #6c6a73;
@@ -20,8 +21,8 @@
   position: relative;
   min-height: 100vh;
   background:
-    radial-gradient(900px 600px at 8% 0%, rgba(255, 59, 47, 0.13), transparent 60%),
-    radial-gradient(700px 500px at 100% 40%, rgba(255, 59, 47, 0.06), transparent 60%),
+    radial-gradient(900px 600px at 8% 0%, rgba(43, 227, 138, 0.13), transparent 60%),
+    radial-gradient(700px 500px at 100% 40%, rgba(43, 227, 138, 0.06), transparent 60%),
     var(--bg);
   color: var(--text);
   font-family: var(--display);
@@ -31,8 +32,8 @@
 }
 
 .hp ::selection {
-  background: var(--red);
-  color: #fff;
+  background: var(--accent);
+  color: var(--accent-ink);
 }
 
 .hp a {
@@ -51,7 +52,7 @@
 
 .hp a:focus-visible,
 .hp button:focus-visible {
-  outline: 2px solid var(--red);
+  outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
 
@@ -97,8 +98,8 @@
   width: 28px;
   height: 28px;
   border-radius: 6px;
-  background: var(--red);
-  color: #fff;
+  background: var(--accent);
+  color: var(--accent-ink);
   font-family: var(--mono);
   font-weight: 700;
   font-size: 11px;
@@ -144,8 +145,8 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--red);
-  box-shadow: 0 0 10px var(--red);
+  background: var(--accent);
+  box-shadow: 0 0 10px var(--accent);
 }
 
 .hp-nav-status i {
@@ -202,7 +203,7 @@
 .hp-menu a span {
   font-family: var(--mono);
   font-size: 11px;
-  color: var(--red);
+  color: var(--accent);
 }
 
 .hp-menu a[aria-current],
@@ -227,8 +228,8 @@
   line-height: 0.8;
   letter-spacing: -0.045em;
   color: transparent;
-  -webkit-text-stroke: 2px rgba(255, 59, 47, 0.85);
-  background: linear-gradient(180deg, rgba(255, 59, 47, 0.22), rgba(255, 59, 47, 0) 85%);
+  -webkit-text-stroke: 2px rgba(43, 227, 138, 0.85);
+  background: linear-gradient(180deg, rgba(43, 227, 138, 0.22), rgba(43, 227, 138, 0) 85%);
   -webkit-background-clip: text;
   background-clip: text;
   text-align: center;
@@ -258,13 +259,13 @@
   display: inline-block;
   margin-top: 10px !important;
   padding: 4px 18px 2px;
-  background: var(--red);
-  color: #fff;
+  background: var(--accent);
+  color: var(--accent-ink);
   font-weight: 700;
   font-size: clamp(54px, 7vw, 104px);
   line-height: 1;
   letter-spacing: -0.04em;
-  box-shadow: 0 20px 60px -20px rgba(255, 59, 47, 0.7);
+  box-shadow: 0 20px 60px -20px rgba(43, 227, 138, 0.7);
 }
 
 .hp-role {
@@ -331,12 +332,12 @@
 }
 
 .hp-btn-solid {
-  background: var(--red);
-  color: #fff !important;
+  background: var(--accent);
+  color: var(--accent-ink) !important;
 }
 
 .hp-btn-solid:hover {
-  background: #ff5247;
+  background: #5ff0a9;
 }
 
 .hp-stats {
@@ -365,7 +366,7 @@
   font-family: var(--mono);
   font-weight: 700;
   font-size: clamp(22px, 2.2vw, 30px);
-  color: var(--red);
+  color: var(--accent);
   line-height: 1.1;
 }
 
@@ -383,10 +384,10 @@
   align-self: start;
   margin-top: 40px !important;
   aspect-ratio: 4 / 5;
-  background: radial-gradient(circle at 50% 40%, #ff5a4a, var(--red) 45%, var(--red-deep));
+  background: radial-gradient(circle at 50% 40%, #6ff2b0, var(--accent) 45%, var(--accent-deep));
   border: 1px solid rgba(255, 255, 255, 0.08);
   overflow: hidden;
-  box-shadow: 0 40px 100px -40px rgba(255, 59, 47, 0.75);
+  box-shadow: 0 40px 100px -40px rgba(43, 227, 138, 0.75);
 }
 
 .hp-portrait img {
@@ -423,7 +424,7 @@
   gap: 8px;
   padding: 6px 10px;
   background: rgba(8, 8, 10, 0.92);
-  border: 1px solid var(--red);
+  border: 1px solid var(--accent);
   font-family: var(--mono);
   font-size: 11px;
   font-weight: 700;
@@ -452,7 +453,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  color: var(--red);
+  color: var(--accent);
 }
 
 .hp-now-card {
@@ -472,7 +473,7 @@
   justify-content: space-between;
   font-family: var(--mono);
   font-size: 11px;
-  color: var(--red);
+  color: var(--accent);
   text-transform: uppercase;
   letter-spacing: 0.1em;
 }
@@ -522,7 +523,7 @@
   font-weight: 700;
   letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: var(--red);
+  color: var(--accent);
 }
 
 .hp-h2 {
@@ -562,7 +563,7 @@
 .hp-about-text blockquote {
   margin-top: 30px;
   padding-left: 20px;
-  border-left: 3px solid var(--red);
+  border-left: 3px solid var(--accent);
   font-size: clamp(19px, 1.6vw, 23px);
   font-weight: 700;
   font-style: italic;
@@ -583,7 +584,7 @@
 
 .hp-principles li > span {
   font-family: var(--mono);
-  color: var(--red);
+  color: var(--accent);
   font-size: 13px;
   padding-top: 2px;
 }
@@ -614,7 +615,7 @@
   border: 1px solid var(--line);
   border-radius: 10px;
   background:
-    radial-gradient(600px 300px at 0% 0%, rgba(255, 59, 47, 0.1), transparent 70%),
+    radial-gradient(600px 300px at 0% 0%, rgba(43, 227, 138, 0.1), transparent 70%),
     linear-gradient(180deg, var(--panel-2), var(--panel));
   overflow: hidden;
 }
@@ -626,7 +627,7 @@
   top: 0;
   bottom: 0;
   width: 3px;
-  background: linear-gradient(var(--red), transparent);
+  background: linear-gradient(var(--accent), transparent);
 }
 
 .hp-flag-head {
@@ -641,9 +642,9 @@
   align-items: center;
   gap: 7px;
   padding: 5px 9px;
-  border: 1px solid rgba(255, 59, 47, 0.5);
-  background: rgba(255, 59, 47, 0.1);
-  color: var(--red);
+  border: 1px solid rgba(43, 227, 138, 0.5);
+  background: rgba(43, 227, 138, 0.1);
+  color: var(--accent);
   border-radius: 4px;
   font-family: var(--mono);
   font-size: 10.5px;
@@ -702,7 +703,7 @@
   font-family: var(--mono);
   font-weight: 700;
   font-size: clamp(22px, 2.4vw, 32px);
-  color: var(--red);
+  color: var(--accent);
   line-height: 1.1;
 }
 
@@ -758,16 +759,16 @@
 
 .hp-tabs button[aria-selected="true"],
 .hp-filters button[aria-pressed="true"] {
-  background: var(--red);
-  border-color: var(--red);
-  color: #fff;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
 }
 
 .hp-layer {
   margin-top: 14px;
   padding: 20px 22px;
   border: 1px solid var(--line);
-  border-left: 3px solid var(--red);
+  border-left: 3px solid var(--accent);
   border-radius: 6px;
   background: rgba(0, 0, 0, 0.35);
   animation: hp-in 0.35s ease;
@@ -784,7 +785,7 @@
   font-family: var(--mono);
   font-size: 11px;
   font-weight: 700;
-  color: var(--red);
+  color: var(--accent);
   letter-spacing: 0.12em;
 }
 
@@ -836,7 +837,7 @@
 }
 
 .hp-path li:hover {
-  background: linear-gradient(90deg, rgba(255, 59, 47, 0.06), transparent 60%);
+  background: linear-gradient(90deg, rgba(43, 227, 138, 0.06), transparent 60%);
 }
 
 .hp-path-when {
@@ -846,7 +847,7 @@
 }
 
 .hp-path li[data-live] .hp-path-when {
-  color: var(--red);
+  color: var(--accent);
 }
 
 .hp-path h3 {
@@ -915,7 +916,7 @@
 }
 
 .hp-grid li > a:hover {
-  background: linear-gradient(160deg, rgba(255, 59, 47, 0.09), transparent 70%);
+  background: linear-gradient(160deg, rgba(43, 227, 138, 0.09), transparent 70%);
 }
 
 .hp-cell-meta {
@@ -952,7 +953,7 @@
 }
 
 .hp-grid li > a:hover .hp-cell-arrow {
-  color: var(--red);
+  color: var(--accent);
   transform: translate(2px, -2px);
 }
 
@@ -995,7 +996,7 @@
 }
 
 .hp-email:hover {
-  border-color: var(--red);
+  border-color: var(--accent);
 }
 
 .hp-contact-links {
@@ -1384,7 +1385,7 @@
   gap: 8px;
   padding: 6px 10px;
   background: rgba(8, 8, 10, 0.92);
-  border: 1px solid var(--red);
+  border: 1px solid var(--accent);
   font-family: var(--mono);
   font-size: 11px;
   font-weight: 700;
@@ -1439,9 +1440,9 @@
   gap: 7px;
   padding: 5px 9px 5px 6px;
   border-radius: 8px;
-  background: #d81f1f;
-  border: 1px solid #ff4d4d;
-  color: #fff !important;
+  background: #0f6b40;
+  border: 1px solid #2be38a;
+  color: #eafff3 !important;
   font-family: var(--mono);
   font-size: 11px;
   font-weight: 700;
@@ -1503,7 +1504,7 @@
 
 .hp-quick a:hover {
   color: var(--text);
-  border-color: var(--red);
+  border-color: var(--accent);
 }
 
 .hp-brackets {
@@ -1610,7 +1611,7 @@
 
 .hp-guide:hover .hp-tcard {
   box-shadow:
-    0 40px 80px -25px rgba(255, 59, 47, 0.55),
+    0 40px 80px -25px rgba(43, 227, 138, 0.55),
     0 0 0 1px rgba(255, 255, 255, 0.2);
 }
 
@@ -1678,7 +1679,7 @@
 }
 
 .hp-guide:hover .hp-guide-go {
-  color: var(--red);
+  color: var(--accent);
 }
 
 .hp-doors {
@@ -1693,11 +1694,11 @@
   gap: 14px;
   padding: 14px 16px;
   border-radius: 12px;
-  background: linear-gradient(180deg, #e0262a, #b3121a);
-  border: 2px solid #ff5a5a;
+  background: linear-gradient(180deg, #149a5a, #0b6a3d);
+  border: 2px solid #4cf0a0;
   box-shadow:
-    0 0 0 3px #4a0b0e,
-    0 24px 50px -20px rgba(255, 40, 40, 0.7);
+    0 0 0 3px #04251a,
+    0 24px 50px -20px rgba(43, 227, 138, 0.6);
   color: #fff !important;
   transition: transform 0.2s;
 }
@@ -1760,7 +1761,7 @@
 }
 
 .hp-door:hover {
-  border-color: var(--red);
+  border-color: var(--accent);
   transform: translateY(-2px);
 }
 

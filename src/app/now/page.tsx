@@ -21,7 +21,7 @@ export default function NowMoved() {
         gap: "14px",
         padding: "24px",
         textAlign: "center",
-        background: "#060608",
+        background: "#070908",
         color: "rgba(255,255,255,0.7)",
         fontFamily: "var(--font-inter), system-ui, sans-serif",
       }}
@@ -30,7 +30,7 @@ export default function NowMoved() {
       <p style={{ fontSize: "14px", maxWidth: "420px", lineHeight: 1.6 }}>
         What I am up to now lives inside the Pokédex. Taking you there now.
       </p>
-      <a href={TARGET} style={{ fontSize: "14px", color: "#34d399", textDecoration: "underline" }}>
+      <a href={TARGET} style={{ fontSize: "14px", color: "#2be38a", textDecoration: "underline" }}>
         Open the Pokédex
       </a>
     </main>

@@ -26,7 +26,7 @@ const COLORS: Record<Kind, string> = {
   err:   "#f87171",
 };
 
-const GREEN = "#4ade80";
+const GREEN = "#2be38a";
 
 // ─── Welcome ───────────────────────────────────────────────────────────────────
 const WELCOME: Line[] = [
@@ -338,10 +338,10 @@ export default function TerminalPage() {
       style={{
         position: "fixed",
         inset: 0,
-        background: "#060608",
+        background: "#070908",
         display: "flex",
         flexDirection: "column",
-        fontFamily: "'SF Mono', Menlo, Monaco, 'Courier New', monospace",
+        fontFamily: "var(--font-mono), 'SF Mono', Menlo, monospace",
         fontSize: "clamp(11px, 1.8vw, 13px)",
         lineHeight: "1.7",
       }}

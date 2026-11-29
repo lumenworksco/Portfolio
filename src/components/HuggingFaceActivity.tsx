@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 const USERNAME = "iPwnds";
-const ACCENT = "#a78bfa";
+const ACCENT = "#2be38a";
 
 interface Repo {
   id: string;
@@ -47,7 +47,7 @@ export function HuggingFaceActivity() {
 
   if (state === "loading") {
     return (
-      <div style={{ fontSize: "11px", fontFamily: "monospace", color: "rgba(255,255,255,0.18)" }}>
+      <div style={{ fontSize: "11px", fontFamily: "var(--font-mono), monospace", color: "rgba(255,255,255,0.18)" }}>
         Loading activity...
       </div>
     );
@@ -112,8 +112,8 @@ export function HuggingFaceActivity() {
             <div key={repo.id} style={{ display: "flex", alignItems: "baseline", gap: "12px", minWidth: 0 }}>
               <span
                 style={{
-                  fontSize: "8px",
-                  fontFamily: "var(--font-pixel), monospace",
+                  fontSize: "10px",
+                  fontFamily: "var(--font-mono), monospace",
                   color: repo.kind === "model" ? ACCENT : "rgba(56,189,248,0.85)",
                   border: `1px solid ${repo.kind === "model" ? ACCENT : "#38bdf8"}44`,
                   borderRadius: "3px",

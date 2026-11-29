@@ -1,10 +1,39 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Press_Start_2P } from "next/font/google";
+import { Inter, JetBrains_Mono, Permanent_Marker, Press_Start_2P, Space_Grotesk } from "next/font/google";
 import "./globals.css";
+// Every page's styles load once, here: they are small, and it keeps Next.js from
+// preloading a linked page's CSS that then sits unused.
+import "./home.css";
+import "./room.css";
+import "./pokedex/pokedex.css";
+import "./contact/contact.css";
 
 const inter = Inter({
   variable: "--font-inter",
   subsets: ["latin"],
+  display: "swap",
+});
+
+// The site's own type: Space Grotesk for display, JetBrains Mono for labels and data,
+// Permanent Marker for the hand-written greeting.
+const display = Space_Grotesk({
+  weight: ["400", "500", "700"],
+  subsets: ["latin"],
+  variable: "--font-display",
+  display: "swap",
+});
+
+const mono = JetBrains_Mono({
+  weight: ["400", "700"],
+  subsets: ["latin"],
+  variable: "--font-mono",
+  display: "swap",
+});
+
+const marker = Permanent_Marker({
+  weight: "400",
+  subsets: ["latin"],
+  variable: "--font-marker",
   display: "swap",
 });
 
@@ -59,7 +88,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#070914",
+  themeColor: "#070908",
 };
 
 export default function RootLayout({
@@ -68,7 +97,7 @@ export default function RootLayout({
   // The home page's boot script sets data-hb on <html> before hydration.
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={`${inter.variable} ${pressStart2P.variable} antialiased`}>{children}</body>
+      <body className={`${inter.variable} ${pressStart2P.variable} ${display.variable} ${mono.variable} ${marker.variable} antialiased`}>{children}</body>
     </html>
   );
 }

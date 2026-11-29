@@ -7,7 +7,8 @@ export const metadata: Metadata = {
   robots: { index: false, follow: true },
 };
 
-const RED = "#ff3b2f";
+const GREEN = "#2be38a";
+const INK = "#03150b";
 
 const LINKS = [
   { href: "/", label: "Home" },
@@ -27,7 +28,7 @@ export default function NotFound() {
         gap: "18px",
         padding: "24px",
         textAlign: "center",
-        background: `radial-gradient(600px 400px at 50% 40%, rgba(255,59,47,0.12), transparent 70%), #08080a`,
+        background: `radial-gradient(600px 400px at 50% 40%, rgba(43,227,138,0.12), transparent 70%), #070908`,
         color: "rgba(255,255,255,0.7)",
       }}
     >
@@ -36,16 +37,17 @@ export default function NotFound() {
         style={{
           margin: 0,
           fontSize: "clamp(110px, 28vw, 220px)",
+          fontFamily: "var(--font-display), sans-serif",
           fontWeight: 800,
           lineHeight: 0.85,
           letterSpacing: "-0.05em",
-          color: RED,
-          textShadow: "0 0 60px rgba(255,59,47,0.35)",
+          color: GREEN,
+          textShadow: "0 0 60px rgba(43,227,138,0.35)",
         }}
       >
         404
       </p>
-      <h1 style={{ margin: 0, fontSize: "24px", fontWeight: 600, color: "#fff" }}>
+      <h1 style={{ margin: 0, fontSize: "24px", fontWeight: 600, color: "#fff", fontFamily: "var(--font-display), sans-serif" }}>
         Nothing written here yet
       </h1>
       <p style={{ margin: 0, fontSize: "15px", maxWidth: "400px", lineHeight: 1.6 }}>
@@ -62,9 +64,9 @@ export default function NotFound() {
               fontSize: "14px",
               fontWeight: 600,
               textDecoration: "none",
-              color: i === 0 ? "#fff" : "rgba(255,255,255,0.85)",
-              background: i === 0 ? RED : "transparent",
-              border: `1px solid ${i === 0 ? RED : "rgba(255,255,255,0.18)"}`,
+              color: i === 0 ? INK : "rgba(255,255,255,0.85)",
+              background: i === 0 ? GREEN : "transparent",
+              border: `1px solid ${i === 0 ? GREEN : "rgba(255,255,255,0.18)"}`,
             }}
           >
             {l.label}
