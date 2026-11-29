@@ -18,12 +18,13 @@ const pressStart2P = Press_Start_2P({
 export const metadata: Metadata = {
   metadataBase: new URL("https://braunf.com"),
   title: {
-    default: "Florian Braun",
-    template: "%s · Florian Braun",
+    default: "Florian Braùn",
+    template: "%s · Florian Braùn",
   },
   description:
     "Co-Founder, Engineer & Researcher. Building at the intersection of AI and entrepreneurship — Leuven, Belgium.",
   keywords: [
+    "Florian Braùn",
     "Florian Braun",
     "software engineer",
     "AI researcher",
@@ -34,20 +35,20 @@ export const metadata: Metadata = {
     "machine learning",
     "Leuven",
   ],
-  authors: [{ name: "Florian Braun", url: "https://braunf.com" }],
+  authors: [{ name: "Florian Braùn", url: "https://braunf.com" }],
   openGraph: {
     type: "website",
     locale: "en_US",
     url: "https://braunf.com",
-    siteName: "Florian Braun",
-    title: "Florian Braun",
+    siteName: "Florian Braùn",
+    title: "Florian Braùn",
     description:
       "Co-Founder, Engineer & Researcher. Building at the intersection of AI and entrepreneurship.",
-    images: [{ url: "/og.png", width: 1200, height: 630, alt: "Florian Braun" }],
+    images: [{ url: "/og.png", width: 1200, height: 630, alt: "Florian Braùn" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Florian Braun",
+    title: "Florian Braùn",
     description:
       "Co-Founder, Engineer & Researcher. Building at the intersection of AI and entrepreneurship.",
     images: ["/og.png"],

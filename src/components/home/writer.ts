@@ -8,7 +8,7 @@
 export type Kind = "type" | "draw";
 
 /** Text the agents type. Order in the page decides the writing order, not this list. */
-const TYPE_SEL = [
+export const TYPE_SEL = [
   ".hp-hello",
   ".hp-role",
   ".hp-pitch",
@@ -46,12 +46,11 @@ const TYPE_SEL = [
 ].join(",");
 
 /** Boxes the agents draw. */
-const DRAW_SEL = [
+export const DRAW_SEL = [
   ".hp-giant",
   ".hp-name",
   ".hp-btn",
   ".hp-quick a",
-  ".hp-core",
   ".hp-now-card",
   ".hp-principles li",
   ".hp-flag",
@@ -136,7 +135,8 @@ export function maskTo(el: HTMLElement, lines: Line[], p: number) {
     const vis = Math.max(0, Math.min(l.w, left));
     left -= l.w;
     if (vis > 0) {
-      imgs.push("linear-gradient(#000,#000)");
+      const partial = vis < l.w - 0.5;
+      imgs.push(partial ? "linear-gradient(90deg,#000 calc(100% - 10px),transparent)" : "linear-gradient(#000,#000)");
       sizes.push(`${vis.toFixed(1)}px ${l.h.toFixed(1)}px`);
       pos.push(`${l.x.toFixed(1)}px ${l.y.toFixed(1)}px`);
       caret = { x: l.x + vis, y: l.y, h: l.h };
@@ -172,6 +172,23 @@ export function clipTo(el: HTMLElement, p: number) {
   return { x: r.left + r.width * e, y: r.top + r.height * Math.min(1, e * 1.25) };
 }
 
+/**
+ * CSS that hides everything still to be written. It is rendered with the page, so it
+ * applies before React hydrates; an inline script switches it on (see HomePage).
+ */
+export const PENDING_CSS = `
+html[data-hb="on"] .hp :is(${TYPE_SEL}):not([data-done]){-webkit-mask-image:linear-gradient(transparent,transparent);mask-image:linear-gradient(transparent,transparent);pointer-events:none}
+html[data-hb="on"] .hp :is(${DRAW_SEL}):not([data-done]){clip-path:inset(0 100% 100% 0);pointer-events:none}
+html:not([data-hb-scan]) .sw-loader{display:none}
+`;
+
+/**
+ * Runs before the page is painted: decides whether the page starts empty (to be
+ * written) and whether the scanning intro plays. If the app never starts, everything
+ * is shown again after a few seconds.
+ */
+export const BOOT_SCRIPT = `(function(){try{var d=document.documentElement;if(matchMedia("(prefers-reduced-motion: reduce)").matches){d.dataset.hb="done";return}d.dataset.hb="on";var s=null;try{s=sessionStorage.getItem("hb-scanned")}catch(e){}if(!s)d.dataset.hbScan="1";setTimeout(function(){if(!window.__hbAlive){d.dataset.hb="done";delete d.dataset.hbScan}},6000)}catch(e){}})();`;
+
 /** Mark an element written and drop the temporary styles. */
 export function finish(el: HTMLElement) {
   const s = el.style as CSSStyleDeclaration & Record<string, string>;
@@ -191,7 +208,7 @@ export function finish(el: HTMLElement) {
 export function durationOf(el: HTMLElement, kind: Kind) {
   if (kind === "draw") return 420;
   const chars = (el.textContent || "").trim().length;
-  return Math.max(260, Math.min(1500, chars * 16));
+  return Math.max(300, Math.min(1600, chars * 18));
 }
 
 /** A short name for the selection box label. */

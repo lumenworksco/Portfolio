@@ -69,16 +69,7 @@
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
-/* Writing: until an agent has written an element, typed text is masked out and boxes are
-   clipped to nothing. The space stays reserved, so the page never jumps. */
-.hp[data-writer="on"] [data-w="type"]:not([data-done]) {
-  -webkit-mask-image: linear-gradient(transparent, transparent);
-  mask-image: linear-gradient(transparent, transparent);
-}
-
-.hp[data-writer="on"] [data-w="draw"]:not([data-done]) {
-  clip-path: inset(0 100% 100% 0);
-}
+/* Pending (unwritten) state: see PENDING_CSS in src/components/home/writer.ts. */
 
 /* ---------------- nav ---------------- */
 
@@ -168,6 +159,55 @@
   background: var(--text);
   color: var(--bg) !important;
   font-weight: 700;
+}
+
+.hp-nav-menu {
+  display: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.hp-menu {
+  position: fixed;
+  top: 72px;
+  left: 12px;
+  right: 12px;
+  z-index: 41;
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  border: 1px solid var(--line-2);
+  border-radius: 12px;
+  background: rgba(14, 14, 17, 0.96);
+  backdrop-filter: blur(14px);
+  animation: hp-in 0.2s ease;
+}
+
+.hp-menu a {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 12px;
+  border-radius: 8px;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.hp-menu a span {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--red);
+}
+
+.hp-menu a[aria-current],
+.hp-menu a:hover {
+  background: rgba(255, 255, 255, 0.05);
 }
 
 /* ---------------- hero ---------------- */
@@ -1018,12 +1058,31 @@
   background: #050506;
   display: grid;
   place-items: center;
-  transition: opacity 0.7s ease;
+  transition: background-color 0.8s ease;
 }
 
 .sw-loader[data-out] {
-  opacity: 0;
+  background-color: rgba(5, 5, 6, 0);
   pointer-events: none;
+}
+
+.sw-loader[data-out] .sw-loader-core {
+  animation: sw-land 1.3s ease forwards;
+  transition: transform 0.95s cubic-bezier(0.7, 0, 0.2, 1);
+}
+
+.sw-loader[data-out] .sw-loader-text {
+  opacity: 0;
+}
+
+@keyframes sw-land {
+  0%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
 }
 
 .sw-loader-core {
@@ -1248,10 +1307,25 @@
   padding: 5px 6px;
 }
 
+.sw-bar .sw-tour[data-invite] {
+  animation: sw-invite 1.8s ease-out 1.5s 3;
+}
+
+@keyframes sw-invite {
+  0% {
+    box-shadow: 0 0 0 0 rgba(61, 139, 255, 0.7);
+    border-color: #3d8bff;
+  }
+  100% {
+    box-shadow: 0 0 0 10px rgba(61, 139, 255, 0);
+  }
+}
+
 
 /* ---------------- agent core (the orb) ---------------- */
 
 .hp-core {
+  container-type: inline-size;
   display: block;
   aspect-ratio: 4 / 5;
   background: radial-gradient(ellipse 80% 70% at 50% 48%, #1b2250 0%, #0c0f26 55%, #06070f 100%);
@@ -1318,6 +1392,12 @@
   border-radius: 50%;
   background: #3ddc84;
   box-shadow: 0 0 10px #3ddc84;
+}
+
+@container (max-width: 400px) {
+  .hp-core-hint {
+    display: none;
+  }
 }
 
 .hp-core-hint {
@@ -1731,6 +1811,7 @@
 /* swarm extras */
 
 .sw-loader-text {
+  transition: opacity 0.3s ease;
   position: absolute;
   left: 50%;
   bottom: 96px;
@@ -1833,6 +1914,18 @@
     display: none;
   }
 
+  .hp-nav-menu {
+    display: grid;
+  }
+
+  .hp-nav {
+    gap: 10px;
+  }
+
+  .hp-nav-dex span:not(.hp-nav-ball) {
+    display: none;
+  }
+
   .hp-hero {
     padding-top: 84px;
   }
@@ -1905,7 +1998,13 @@
     font-size: 7.5px;
   }
 
+  @container (max-width: 400px) {
   .hp-core-hint {
+    display: none;
+  }
+}
+
+.hp-core-hint {
     display: none;
   }
 
@@ -1928,8 +2027,15 @@
 @media (prefers-reduced-motion: reduce) {
   .hp-layer,
   .hp-grid li,
-  .sw-loader-core {
+  .hp-tcard,
+  .hp-scan,
+  .sw-loader-core,
+  .sw-bar .sw-tour[data-invite] {
     animation: none;
+  }
+
+  .hp-scan {
+    display: none;
   }
 }
 

@@ -70,7 +70,7 @@ function run(
     case "whoami":
       return [
         BLANK(),
-        L("out",   "Florian Braun"),
+        L("out",   "Florian Braùn"),
         L("muted", "Co-Founder @ CalmCampus"),
         L("muted", "BASc Applied CS · UCLL · Leuven, Belgium"),
         L("muted", "Researching LLMs, NLP, and cross-lingual alignment"),
@@ -96,7 +96,7 @@ function run(
       const files: Record<string, Line[]> = {
         "about.txt": [
           BLANK(),
-          L("out",   "Name      Florian Braun"),
+          L("out",   "Name      Florian Braùn"),
           L("out",   "Role      Co-Founder · Engineer · Researcher"),
           L("out",   "Location  Leuven, Belgium"),
           L("out",   "Focus     AI · Entrepreneurship · NLP"),

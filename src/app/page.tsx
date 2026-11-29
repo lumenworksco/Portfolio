@@ -25,9 +25,9 @@ const marker = Permanent_Marker({
 });
 
 export const metadata: Metadata = {
-  title: { absolute: "Florian Braun — Portfolio" },
+  title: { absolute: "Florian Braùn — Portfolio" },
   description:
-    "Florian Braun: engineer, builder and co-founder. Privacy-first AI products, algorithmic trading systems and open-source ESP32 hardware, from Leuven to Tsukuba.",
+    "Florian Braùn: engineer, builder and co-founder. Privacy-first AI products, algorithmic trading systems and open-source ESP32 hardware, from Leuven to Tsukuba.",
 };
 
 export const viewport: Viewport = {

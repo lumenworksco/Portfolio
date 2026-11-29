@@ -652,7 +652,7 @@ export default function PokedexPage() {
                 textTransform: "uppercase",
               }}
             >
-              Prof. Braun
+              Prof. Braùn
             </p>
             <p
               style={{

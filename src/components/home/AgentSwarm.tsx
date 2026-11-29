@@ -9,7 +9,7 @@
 // Choreography only: no model runs. Positions are written to the DOM every frame, so
 // React re-renders only the toolbar, a few times a second.
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Orbit, Pause, Play, ScanSearch, Sparkles, PenLine } from "lucide-react";
 import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
 import Ball from "@/components/agent/Ball";
@@ -97,44 +97,80 @@ export default function AgentSwarm() {
   const finishAll = useCallback(() => {
     writing.current = false;
     units.current.forEach((el) => el.isConnected && !("done" in el.dataset) && finish(el));
-    document.querySelector(".hp")?.setAttribute("data-writer", "done");
+    document.documentElement.dataset.hb = "done";
   }, []);
 
-  // Tag the page, decide on the loader. Reduced motion: no writing, no loader.
-  useEffect(() => {
+  // Tag the page and decide on the intro. The inline boot script (see HomePage) has
+  // already hidden the unwritten page and flagged a first visit before the first paint;
+  // this takes over from it. A layout effect, so coming back via a client-side link
+  // doesn't flash the finished page either.
+  useLayoutEffect(() => {
+    (window as unknown as { __hbAlive?: boolean }).__hbAlive = true;
+    const html = document.documentElement;
     const small = window.innerWidth < 720;
     setCount(small ? 9 : 18);
-    const root = document.querySelector(".hp");
     if (reduced) {
+      html.dataset.hb = "done";
+      delete html.dataset.hbScan;
       setPhase("dock");
       setLoaderGone(true);
-      root?.setAttribute("data-writer", "done");
       return;
     }
     units.current = tagPage();
-    root?.setAttribute("data-writer", "on");
-
-    let seen = false;
+    writing.current = true;
+    html.dataset.hb = "on";
+    const firstVisit = html.dataset.hbScan === "1";
     try {
-      seen = sessionStorage.getItem("hb-scanned") === "1";
       sessionStorage.setItem("hb-scanned", "1");
     } catch {}
-    if (seen) {
+    if (!firstVisit) {
       setPhase("swarm");
       setLoaderGone(true);
       return;
     }
-    document.documentElement.style.overflow = "hidden";
-    const t = window.setTimeout(() => {
-      setPhase("swarm");
-      document.documentElement.style.overflow = "";
-      window.setTimeout(() => setLoaderGone(true), 700);
-    }, SCAN_MS);
+    html.style.overflow = "hidden";
+    const timers: number[] = [];
+    timers.push(
+      window.setTimeout(() => {
+        // The scanning orb flies into the agent core in the hero, then the loader goes.
+        const lc = document.querySelector<HTMLElement>(".sw-loader-core");
+        const core = document.querySelector<HTMLElement>("[data-core]");
+        if (lc && core) {
+          const a = lc.getBoundingClientRect();
+          const b = core.getBoundingClientRect();
+          const scale = (Math.min(b.width, b.height) * 0.8) / a.width;
+          const dx = b.left + b.width / 2 - (a.left + a.width / 2);
+          const dy = b.top + b.height / 2 - (a.top + a.height / 2);
+          lc.style.transform = `translate(${dx}px, ${dy}px) scale(${scale})`;
+        }
+        setPhase("swarm");
+        html.style.overflow = "";
+        timers.push(window.setTimeout(() => setLoaderGone(true), 1300));
+      }, SCAN_MS),
+    );
     return () => {
-      window.clearTimeout(t);
-      document.documentElement.style.overflow = "";
+      timers.forEach(clearTimeout);
+      html.style.overflow = "";
     };
   }, [reduced]);
+
+  // Remove the first-visit flag once the intro is over.
+  useEffect(() => {
+    if (loaderGone) delete document.documentElement.dataset.hbScan;
+  }, [loaderGone]);
+
+  // Tabbing onto something not yet written shows it at once.
+  useEffect(() => {
+    const onFocus = (e: FocusEvent) => {
+      let el = (e.target as HTMLElement | null)?.closest<HTMLElement>("[data-w]:not([data-done])");
+      while (el) {
+        finish(el);
+        el = el.parentElement?.closest<HTMLElement>("[data-w]:not([data-done])") ?? null;
+      }
+    };
+    document.addEventListener("focusin", onFocus);
+    return () => document.removeEventListener("focusin", onFocus);
+  }, []);
 
   // The animation loop: explorers, writers, selection boxes.
   useEffect(() => {
@@ -157,6 +193,9 @@ export default function AgentSwarm() {
     }));
     const claimed = new Set<HTMLElement>();
     const seenAt = new Map<HTMLElement, number>();
+    // Refreshed a few times a second instead of every frame: what is on screen and waiting.
+    let ready: HTMLElement[] = [];
+    let waiting = 0;
 
     const explorePick = (a: Agent, now: number) => {
       const list = Array.from(document.querySelectorAll("[data-layer]")).filter((el) => {
@@ -170,41 +209,48 @@ export default function AgentSwarm() {
       a.next = now + 1300 + Math.random() * 2800;
     };
 
-    // Elements above the screen are finished at once; the first waiting one that is on
-    // screen goes to the next free writer. Anything left waiting on screen too long is
-    // finished too, so a fast scroller never sees an empty page.
-    const nextJob = (now: number): Job | null => {
+    // One pass over every unwritten element: finish what is above the screen, list what
+    // is on screen in page order, and finish anything left waiting on screen too long, so
+    // a fast scroller never sees an empty page.
+    const sweep = (now: number) => {
       const h = H();
+      const next: HTMLElement[] = [];
+      let onScreen = 0;
       for (const el of units.current) {
-        if ("done" in el.dataset || claimed.has(el) || !el.isConnected) continue;
+        if ("done" in el.dataset || !el.isConnected) continue;
         const r = el.getBoundingClientRect();
         if (r.bottom < 0) {
-          finish(el);
+          if (!claimed.has(el)) finish(el);
           continue;
         }
         if (r.top > h - 12) continue;
+        onScreen++;
+        if (claimed.has(el)) continue;
+        const t0 = seenAt.get(el) ?? now;
+        seenAt.set(el, t0);
+        if (now - t0 > 5000) {
+          finish(el);
+          continue;
+        }
+        next.push(el);
+      }
+      ready = next;
+      waiting = onScreen;
+    };
+
+    const nextJob = (now: number): Job | null => {
+      for (let k = 0; k < ready.length; k++) {
+        const el = ready[k];
+        if ("done" in el.dataset || claimed.has(el) || !el.isConnected) continue;
         // Wait for a box to be drawn before typing what is inside it.
         const parent = el.parentElement?.closest<HTMLElement>("[data-w]:not([data-done])");
-        if (parent && parent !== el) continue;
-        if (!seenAt.has(el)) seenAt.set(el, now);
+        if (parent) continue;
+        ready.splice(k, 1);
         claimed.add(el);
         const kind = el.dataset.w as Kind;
         return { el, kind, lines: kind === "type" ? textLines(el) : [], dur: durationOf(el, kind), start: 0, since: now };
       }
       return null;
-    };
-
-    const sweepStale = (now: number) => {
-      const h = H();
-      for (const el of units.current) {
-        if ("done" in el.dataset || claimed.has(el)) continue;
-        const r = el.getBoundingClientRect();
-        if (r.top < h - 12 && r.bottom > 0) {
-          const t0 = seenAt.get(el) ?? now;
-          seenAt.set(el, t0);
-          if (now - t0 > 3200) finish(el);
-        }
-      }
     };
 
     let raf = 0;
@@ -214,19 +260,12 @@ export default function AgentSwarm() {
       const ph = phaseRef.current;
       const t = now - start;
       const live = ph === "swarm" && writing.current;
-      if (live && now - lastSweep > 250) {
-        sweepStale(now);
+      if (live && now - lastSweep > 120) {
+        sweep(now);
         lastSweep = now;
       }
       // Busier screens write faster.
-      const waiting = live
-        ? units.current.reduce((n, el) => {
-            if ("done" in el.dataset) return n;
-            const r = el.getBoundingClientRect();
-            return r.top < H() && r.bottom > 0 ? n + 1 : n;
-          }, 0)
-        : 0;
-      const speed = 1 + waiting / 6;
+      const speed = live ? Math.min(2.4, 1 + waiting / 12) : 1;
 
       agents.forEach((a, i) => {
         let tx = a.x;
@@ -277,12 +316,13 @@ export default function AgentSwarm() {
                 const sy = j.kind === "type" ? r.top + (j.lines[0]?.y ?? 0) + (j.lines[0]?.h ?? 0) * 0.7 : r.top;
                 tx = sx;
                 ty = sy;
-                if (Math.hypot(sx - a.x, sy - a.y) < 26 || now - j.since > 520) j.start = now;
+                if (Math.hypot(sx - a.x, sy - a.y) < 26 || now - j.since > 380) j.start = now;
                 if (j.kind === "type") maskTo(j.el, j.lines, 0);
                 else clipTo(j.el, 0);
               } else {
                 const p = Math.min(1, ((now - j.start) * speed) / j.dur);
                 if (j.kind === "type") {
+                  j.lines = textLines(j.el);
                   const c = maskTo(j.el, j.lines, p);
                   tx = c.x + 1;
                   ty = c.y + c.h * 0.72;
@@ -368,8 +408,9 @@ export default function AgentSwarm() {
     raf = requestAnimationFrame(frame);
 
     const tick = window.setInterval(() => {
-      const total = units.current.length;
-      const done = units.current.filter((el) => "done" in el.dataset).length;
+      const live = units.current.filter((el) => el.isConnected);
+      const total = live.length;
+      const done = live.filter((el) => "done" in el.dataset).length;
       setStats({ done, total, writing: agents.filter((a) => a.job).length });
     }, 250);
     return () => {
@@ -520,11 +561,23 @@ export default function AgentSwarm() {
           <span style={{ width: `${pct}%` }} />
         </span>
         <span className="sw-status" aria-live="polite">
-          {phase === "scan" ? <ScanSearch size={13} /> : stats.writing ? <PenLine size={13} /> : <Sparkles size={13} />}
+          {phase === "scan" ? (
+            <ScanSearch size={13} />
+          ) : paused ? (
+            <Pause size={13} />
+          ) : phase === "dock" ? (
+            <Orbit size={13} />
+          ) : stats.writing ? (
+            <PenLine size={13} />
+          ) : (
+            <Sparkles size={13} />
+          )}
           {status}
         </span>
         <button
           type="button"
+          className="sw-tour"
+          data-invite={(phase === "swarm" && !touring && !paused) || undefined}
           onClick={() => {
             if (phase === "dock") setPhase("swarm");
             setPaused(false);

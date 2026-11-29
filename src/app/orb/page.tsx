@@ -196,7 +196,7 @@ export default function AgentPage() {
         } as React.CSSProperties
       }
     >
-      <h1 className="sr-only">Florian Braun: an orb that opens chapters of his life</h1>
+      <h1 className="sr-only">Florian Braùn: an orb that opens chapters of his life</h1>
       <p className="sr-only" role="status" aria-live="polite">
         {open ? `Chapter ${idx + 1} of ${CHAPTERS.length}: ${chapter.title}` : ""}
       </p>

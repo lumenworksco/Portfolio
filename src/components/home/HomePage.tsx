@@ -6,9 +6,10 @@ import { useRouter } from "next/navigation";
 import { achievements, POKEDEX_UPDATED_FALLBACK } from "@/data/achievements";
 import { useSeenAchievements } from "@/lib/useSeenAchievements";
 import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
-import { ArrowRight, ArrowUpRight, Check, Copy } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, Copy, Menu, X } from "lucide-react";
 import Ball from "@/components/agent/Ball";
 import AgentSwarm from "./AgentSwarm";
+import { BOOT_SCRIPT, PENDING_CSS } from "./writer";
 import {
   ABOUT,
   CONTACT,
@@ -46,11 +47,22 @@ function CountUp({ value }: { value: string }) {
     const target = parseFloat(num);
     const decimals = num.includes(".") ? num.split(".")[1].length : 0;
     let raf = 0;
+    const written = () =>
+      document.documentElement.dataset.hb !== "on" || !el.closest("[data-w]:not([data-done])");
     const io = new IntersectionObserver(([e]) => {
       if (!e.isIntersecting) return;
       io.disconnect();
-      const start = performance.now();
+      let start = 0;
+      setShown(`${pre}${(0).toFixed(decimals)}${post}`);
       const step = (now: number) => {
+        // Start counting once an agent has written the number.
+        if (!start) {
+          if (!written()) {
+            raf = requestAnimationFrame(step);
+            return;
+          }
+          start = now;
+        }
         const p = Math.min(1, (now - start) / 1100);
         const eased = 1 - Math.pow(1 - p, 3);
         setShown(`${pre}${(target * eased).toFixed(decimals)}${post}`);
@@ -105,7 +117,23 @@ function Marker({ index, id }: { index: number; id: string }) {
 
 export default function HomePage() {
   const [active, setActive] = useState<string>("top");
+  const [menuOpen, setMenuOpen] = useState(false);
   const router = useRouter();
+
+  // The phone menu closes on Escape and on any click outside it.
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMenuOpen(false);
+    const onDown = (e: PointerEvent) => {
+      if (!(e.target as HTMLElement).closest(".hp-nav, .hp-menu")) setMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("pointerdown", onDown);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("pointerdown", onDown);
+    };
+  }, [menuOpen]);
   const { seenCount } = useSeenAchievements();
 
   // Backtick opens the hidden terminal, as on the old home page.
@@ -134,6 +162,9 @@ export default function HomePage() {
 
   return (
     <div className="hp">
+      {/* Before first paint: hide the parts the agents will write (see writer.ts). */}
+      <style dangerouslySetInnerHTML={{ __html: PENDING_CSS }} />
+      <script dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }} />
       <div className="hp-grain" aria-hidden="true" />
       <AgentSwarm />
 
@@ -162,11 +193,31 @@ export default function HomePage() {
         <Link className="hp-nav-cta" href="/contact/">
           Say hello
         </Link>
+        <button
+          type="button"
+          className="hp-nav-menu"
+          aria-expanded={menuOpen}
+          aria-controls="hp-menu"
+          aria-label={menuOpen ? "Close the menu" : "Open the menu"}
+          onClick={() => setMenuOpen((o) => !o)}
+        >
+          {menuOpen ? <X size={18} /> : <Menu size={18} />}
+        </button>
       </nav>
+      {menuOpen && (
+        <div className="hp-menu" id="hp-menu">
+          {SECTIONS.map((s, i) => (
+            <a key={s.id} href={`#${s.id}`} onClick={() => setMenuOpen(false)} aria-current={active === s.id ? "true" : undefined}>
+              <span>0{i + 1}</span>
+              {s.label}
+            </a>
+          ))}
+        </div>
+      )}
 
       {/* ---------------- Hero ---------------- */}
       <header id="top" className="hp-hero">
-        <h1 className="hp-giant" aria-label="Florian Braun, portfolio" data-layer="headline">
+        <h1 className="hp-giant" aria-label="Florian Braùn, portfolio" data-layer="headline">
           <span aria-hidden="true">PORTFOLIO</span>
         </h1>
 
@@ -425,7 +476,7 @@ export default function HomePage() {
           )}
         </nav>
         <p>
-          © 2026 Florian Braun. Leuven, Belgium. Press <kbd>`</kbd> for something hidden.
+          © 2026 Florian Braùn. Leuven, Belgium. Press <kbd>`</kbd> for something hidden.
         </p>
       </footer>
     </div>
