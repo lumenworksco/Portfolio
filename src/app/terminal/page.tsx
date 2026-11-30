@@ -9,6 +9,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useRouter } from "next/navigation";
 import {
   AGENTS,
+  COPY,
   PATTERNS,
   bootItems,
   candidates,
@@ -625,13 +626,34 @@ export default function TerminalPage() {
 
   const focusInput = useCallback(() => inputRef.current?.focus({ preventScroll: true }), []);
 
+  const showToast = useCallback((t: string) => {
+    setToast(t);
+    if (toastTimer.current) window.clearTimeout(toastTimer.current);
+    toastTimer.current = window.setTimeout(() => setToast(""), 1400);
+  }, []);
+
+  const copy = useCallback(
+    async (what: string) => {
+      // "copy:text:…" copies the text itself, "copy:/path" fetches that file and copies its contents.
+      try {
+        const text = what.startsWith("text:") ? what.slice(5) : await fetch(what).then((r) => (r.ok ? r.text() : Promise.reject()));
+        await navigator.clipboard.writeText(text);
+        showToast("copied");
+      } catch {
+        showToast("couldn't copy");
+      }
+    },
+    [showToast],
+  );
+
   const runFromClick = useCallback(
     (cmd: string) => {
+      if (cmd.startsWith(COPY)) return void copy(cmd.slice(COPY.length));
       submit(cmd);
       // On phones, a tap shouldn't pop the keyboard open.
       if (!coarse()) focusInput();
     },
-    [submit, focusInput],
+    [submit, focusInput, copy],
   );
 
   const jumpPrompt = useCallback((dir: -1 | 1) => {
@@ -648,11 +670,6 @@ export default function TerminalPage() {
     }
   }, []);
 
-  const showToast = useCallback((t: string) => {
-    setToast(t);
-    if (toastTimer.current) window.clearTimeout(toastTimer.current);
-    toastTimer.current = window.setTimeout(() => setToast(""), 1400);
-  }, []);
 
   const actions = useMemo<Action[]>(
     () => [

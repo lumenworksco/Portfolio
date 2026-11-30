@@ -65,6 +65,9 @@ export const m = tone("m");
 export const c = tone("c");
 export const run = (t: string, cmd = t, tn: Tone = "g"): Seg => ({ t, run: cmd, tone: tn });
 export const link = (t: string, href: string): Seg => ({ t, href, tone: "c" });
+/** Clicking a `copy` segment copies text (or, with `copy:/path`, that file's contents) instead of running it. */
+export const COPY = "copy:";
+export const copyText = (label: string, text: string): Seg => ({ t: label, run: `${COPY}${text}`, tone: "m" });
 
 // ─── Agents ────────────────────────────────────────────────────────────────────
 /** The site's agents, running as background jobs (starship shows them as ✦ 18). */
@@ -217,6 +220,11 @@ const fileSize = (n: string) => {
   const bytes = new TextEncoder().encode(FILES[n]().map((l) => l.map((s) => s.t).join("")).join("\n")).length;
   return bytes < 1000 ? `${bytes}` : `${(bytes / 1000).toFixed(1)}k`;
 };
+
+const GHOSTTY_ONE_LINER = [
+  "curl -fsSL https://braunf.com/terminal/matcha-night.ghostty -o ~/.config/ghostty/matcha-night.ghostty",
+  "echo 'config-file = matcha-night.ghostty' >> ~/.config/ghostty/config",
+].join("\n");
 
 const PROJECT_GROUPS = ["AI & data", "Products", "Hardware"] as const;
 const projectList = () =>
@@ -675,12 +683,11 @@ export function exec(raw: string, ctx: Ctx): Result {
         ln(G("抹茶の夜 Matcha Night", true), d(" — take Florian's setup home (MIT licence)")),
         gap(),
         ln("  ", link("matcha-night.zip", "/terminal/matcha-night.zip"), d("        everything: Ghostty, theme, shaders, 和柄, starship, zsh, installer")),
-        ln("  ", link("matcha-night.ghostty", "/terminal/matcha-night.ghostty"), d("    just Ghostty, theme built in, one file")),
-        ln("  ", link("Matcha Night theme", "/terminal/matcha-night-theme.txt"), d("      just the colours")),
+        ln("  ", link("matcha-night.ghostty", "/terminal/matcha-night.ghostty"), "  ", copyText("[copy]", "/terminal/matcha-night.ghostty"), d("  just Ghostty, theme built in, one file")),
+        ln("  ", link("Matcha Night theme", "/terminal/matcha-night-theme.txt"), "    ", copyText("[copy]", "/terminal/matcha-night-theme.txt"), d("  just the colours")),
         gap(),
-        ln(f("only Ghostty, in your terminal:")),
-        ln("  ", y("curl -fsSL https://braunf.com/terminal/matcha-night.ghostty -o ~/.config/ghostty/matcha-night.ghostty")),
-        ln("  ", y("echo 'config-file = matcha-night.ghostty' >> ~/.config/ghostty/config")),
+        ln(f("only Ghostty, in your terminal  "), copyText("[copy both lines]", `text:${GHOSTTY_ONE_LINER}`)),
+        ...GHOSTTY_ONE_LINER.split("\n").map((l) => ln("  ", y(l))),
         ln(f("font: "), y("brew install --cask font-moralerspace"), f("   everything: unzip, then "), y("./install.sh")),
       ]);
 

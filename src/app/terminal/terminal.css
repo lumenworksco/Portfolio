@@ -379,18 +379,18 @@
 }
 
 /* ── Colours (his palette and ZSH_HIGHLIGHT_STYLES) ─────────────────────────── */
-.t-w { color: var(--white); }
-.t-d { color: var(--kinari); }
-.t-f { color: var(--sumi); }
-.t-g { color: var(--matcha); }
-.t-G { color: var(--moegi); }
-.t-e { color: var(--shu); }
-.t-y { color: var(--yamabuki); }
-.t-b { color: var(--sora); }
-.t-m { color: var(--sakura); }
-.t-c { color: var(--aotake); }
-.t-bold { font-weight: 700; }
-.t-ul { text-decoration: underline; text-underline-offset: 3px; }
+.gx .t-w { color: var(--white); }
+.gx .t-d { color: var(--kinari); }
+.gx .t-f { color: var(--sumi); }
+.gx .t-g { color: var(--matcha); }
+.gx .t-G { color: var(--moegi); }
+.gx .t-e { color: var(--shu); }
+.gx .t-y { color: var(--yamabuki); }
+.gx .t-b { color: var(--sora); }
+.gx .t-m { color: var(--sakura); }
+.gx .t-c { color: var(--aotake); }
+.gx .t-bold { font-weight: 700; }
+.gx .t-ul { text-decoration: underline; text-underline-offset: 3px; }
 
 /* Everything clickable in the output: commands run, links open (link-url = true). */
 .gx .gx-run,
