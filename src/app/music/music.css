@@ -547,9 +547,13 @@
 }
 
 .po-keys-hint kbd {
-  font-family: var(--mono);
-  font-size: 10.5px;
-  padding: 1px 6px;
+  font-family: var(--font-pixel), var(--mono);
+  font-size: 8px;
+  font-weight: 400;
+  line-height: 1.6;
+  text-transform: uppercase;
+  white-space: nowrap;
+  padding: 2px 6px;
   margin-right: 6px;
   border: 1px solid var(--line-2);
   border-radius: 4px;
@@ -573,10 +577,12 @@
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  padding: 10px 14px;
+  padding: 12px 14px;
   border-bottom: 1px solid var(--line);
-  font: 11px var(--mono);
-  letter-spacing: 0.08em;
+  /* Pixel, like the frame's labels: short uppercase only. */
+  font: 400 9px/1.6 var(--font-pixel), var(--mono);
+  letter-spacing: 0.06em;
+  white-space: nowrap;
   text-transform: uppercase;
   color: var(--faint);
 }
