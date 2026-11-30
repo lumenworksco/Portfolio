@@ -63,7 +63,7 @@ export const TOPICS: Topic[] = [
     id: "experience",
     keywords: ["experience", "work", "job", "career", "internship", "intern", "hire", "hiring", "employment", "role", "roles", "worked", "available", "looking", "opportunity", "opportunities"],
     answer:
-      "Right now he is Information Manager in the IT team at NEXT Leuven (since May 2026), one of Belgium's largest student entrepreneurship organisations, Co-Founder & CTO of CalmCampus (since February 2026), and, since October 2026, a research student in an NLP lab at the University of Tsukuba in Japan. Since October 2023 he has also been building his own apps as an independent developer. He is open to research collaborations and engineering opportunities, so internship conversations are welcome.",
+      "Right now he is Information Manager in the IT team at NEXT Leuven (since May 2026), one of Belgium's largest student entrepreneurship organisations, Co-Founder & CTO of CalmCampus (since February 2026), and from October 2027 a research student in an NLP lab at the University of Tsukuba in Japan. Since October 2023 he has also been building his own apps as an independent developer. He is open to research collaborations and engineering opportunities, so internship conversations are welcome.",
     links: [{ label: "Get in touch", href: "/contact" }],
     followUps: ["Tell me about CalmCampus", "How can I contact him?", "What are his skills?"],
   },
@@ -71,7 +71,7 @@ export const TOPICS: Topic[] = [
     id: "calmcampus",
     keywords: ["calmcampus", "calm campus", "wellness", "wellbeing", "burnout", "stress", "kick", "stuvo", "privacy"],
     answer:
-      "CalmCampus is a privacy-first wellness companion for university students. It notices when stress is building up using signals the phone already has (sleep, activity, screen time) plus a short daily check-in, then offers brief, evidence-based exercises. All data stays on the device. It started in the KU Leuven KICK Challenge 2026 together with KU Leuven STUVO, and Florian leads the technical side as CTO: data strategy, the AI approach and privacy-by-design. It is a wellness tool, not a medical device, and is being rebuilt as a native SwiftUI iOS app.",
+      "CalmCampus is a privacy-first wellness companion for university students. It notices when stress is building up using signals the phone already has (sleep, activity, screen time) plus a short daily check-in, then offers brief, evidence-based exercises. All data stays on the device. It is developed in collaboration with KU Leuven KICK and STUVO, and Florian leads the technical side as CTO: data strategy, the AI approach and privacy-by-design. It is a wellness tool, not a medical device, and is being rebuilt as a native SwiftUI iOS app.",
     links: [
       { label: "calmcampus.app", href: "https://calmcampus.app", external: true },
       { label: "GitHub", href: "https://github.com/lumenworksco/CalmCampus", external: true },
@@ -106,7 +106,7 @@ export const TOPICS: Topic[] = [
     id: "japanese",
     keywords: ["japanese", "japan", "nihongo", "jlpt", "wanikani", "kanji", "why japanese"],
     answer:
-      "Japanese runs through several parts of his life: he took the Japanese Language Program at KU Leuven (February to June 2026), is at JLPT N5 level, has been a research student in an NLP lab at the University of Tsukuba since October 2026, tracks his kanji progress in WaniKani, built a Japanese learning app and a Go app with a Japanese interface, and his main research probes Japanese-English bilingual language models.",
+      "Japanese runs through several parts of his life: he took the Japanese Language Program at KU Leuven (February to June 2026), is at JLPT N5 level, will be a research student in an NLP lab at the University of Tsukuba from October 2027, tracks his kanji progress in WaniKani, built a Japanese learning app and a Go app with a Japanese interface, and his main research probes Japanese-English bilingual language models.",
     links: [{ label: "Nihongo app", href: "https://nihongo.braunf.com", external: true }],
     followUps: ["Tell me about his research", "What are his hobbies?"],
   },
@@ -146,7 +146,7 @@ export const TOPICS: Topic[] = [
     id: "leadership",
     keywords: ["leadership", "lead", "led", "volunteering", "volunteer", "insignia", "organisation", "organization", "committee", "club", "events", "culture fest", "president", "founder"],
     answer:
-      "Outside of work he has led student organisations: Head of Events and earlier Social Media Manager at Insignia (UCLL's international student association), Head of Logistics for Insignia's Culture Fest, and at the European School of Luxembourg 1 he founded and led the IT Club and headed the Pupils' Committee IT department.",
+      "Outside of work he has led student organisations: Head of Events at Insignia (UCLL's international student association), and at the European School of Luxembourg 1 he founded and led the IT Club and headed the Pupils' Committee IT department.",
     followUps: ["What does he study?", "What are his hobbies?"],
   },
   {
