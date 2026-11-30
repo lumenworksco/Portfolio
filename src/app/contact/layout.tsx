@@ -4,10 +4,10 @@ export const metadata: Metadata = {
   title: "Contact",
   alternates: { canonical: "https://braunf.com/contact/" },
   description:
-    "Get in touch with Florian Braùn — open to research collaborations, engineering opportunities, and interesting conversations.",
+    "Get in touch with Florian Braùn: open to internships, research collaborations and good conversations.",
   openGraph: {
     title: "Contact · Florian Braùn",
-    description: "Get in touch — open to research collaborations and engineering opportunities.",
+    description: "Open to internships, research collaborations and good conversations.",
     url: "https://braunf.com/contact/",
     // Nested metadata replaces the root layout's, so the share image, site name and
     // type are repeated here; without them the contact link previews with no image.
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     images: ["/og.jpg"],
     title: "Contact · Florian Braùn",
-    description: "Get in touch — open to research collaborations and engineering opportunities.",
+    description: "Open to internships, research collaborations and good conversations.",
   },
 };
 
