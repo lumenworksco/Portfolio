@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+
+<!-- Head -->
+
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <!-- Primary Meta Tags -->
+  <title>Florian's portfolio</title>
+  <meta name="title" content="Florian's portfolio">
+  <meta name="description" content="Florian Braun's portfolio website">
+  <link rel="icon" href="./src/assets/images/favicon.ico" type="image/ico" sizes="1024x1024">
+
+  <!-- Open Graph / Facebook -->
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://florianb.info/">
+  <meta property="og:title" content="Florian's portfolio">
+  <meta property="og:description" content="Florian Braun's portfolio website">
+  <meta property="og:image" content="">
+
+  <!-- Twitter -->
+  <meta property="twitter:card" content="summary_large_image">
+  <meta property="twitter:url" content="https://florianb.info/">
+  <meta property="twitter:title" content="Florian's portfolio">
+  <meta property="twitter:description" content="Florian Braun's portfolio website">
+  <meta property="twitter:image" content="">
+
+  <!-- Links -->
+  <link rel="stylesheet" href="./src/styles/style.css" />
+  <link rel="stylesheet" href="./src/styles/responsive.css" />
+  <link rel="stylesheet" href="https://unpkg.com/aos@next/dist/aos.css" />
+
+  <!-- Scripts -->
+  <script type="module" src="./src/scripts/script.ts"></script>
+  <script src="./src/scripts/script.js"></script>
+  <script src="https://unpkg.com/aos@next/dist/aos.js"></script>
+</head>
+
+<!-- Body -->
+
+<body>
+  <nav id="header"></nav>
+
+  <section class="centered">
+    <div class="animated">
+      <h1 class="huge" data-aos="fade-in">Contact</h1>
+    </div>
+    <b class="hr anim" style="width: 25%;" data-aos="fade-in"></b>
+    <br>
+    <div>
+      <h1 class="small" data-aos="fade-out">How to contact me</h1>
+    </div>
+    <div style="padding-bottom: 10vw;"></div>
+  </section>
+
+  <section class="column">
+    <div class="animated">
+      <a href="https://github.com/iPwnds" target="_blank" class="button" data-aos="zoom-in">
+        <object type="image/svg+xml" data="./src/assets/svg/github.svg" height="24px" width="24px"></object>
+        GitHub (iPwnds)
+      </a>
+    </div>
+    <div class="animated">
+      <a href="https://www.linkedin.com/in/florian-braun-335633237/" target="_blank" class="button" data-aos="zoom-in">
+        <object type="image/svg+xml" data="./src/assets/svg/linkedin.svg" height="24px" width="24px"></object>
+        Linkedin (Florian Braun)
+      </a>
+    </div>
+    <div class="animated">
+      <a href="https://discordapp.com/users/499666624081559552" target="_blank" class="button" data-aos="zoom-in">
+        <object type="image/svg+xml" data="./src/assets/svg/discord.svg" height="24px" width="24px"></object>
+        Discord (FlorianBraun)
+      </a>
+    </div>
+  </section>
+
+  <section class="column">
+    <div class="animated">
+      <a href="mailto:Contact@BraunF.net" target="_blank" class="button" data-aos="zoom-in">
+        <object type="image/svg+xml" data="./src/assets/svg/mail.svg" height="24px" width="24px"></object>
+        Personal Email (Contact@BraunF.net)
+      </a>
+    </div>
+    <div class="animated">
+      <a href="mailto:Contact@CoreWorld.shop" target="_blank" class="button" data-aos="zoom-in">
+        <object type="image/svg+xml" data="./src/assets/svg/mail.svg" height="24px" width="24px"></object>
+        Business Email (Contact@CoreWorld.shop)
+      </a>
+    </div>
+    <div class="animated">
+      <a href="https://www.instagram.com/florianb.25/" target="_blank" class="button" data-aos="zoom-in">
+        <object type="image/svg+xml" data="./src/assets/svg/instagram.svg" height="24px" width="24px"></object>
+        Instagram (FlorianB.25)
+      </a>
+    </div>
+  </section>
+
+  <nav id="footer"></nav>
+
+  <script>
+    AOS.init({
+      once: false,
+      mirror: true,
+      anchorPlacement: 'top-bottom',
+      offset: 0,
+      duration: 1000
+    });
+  </script>
+</body>
+</html>

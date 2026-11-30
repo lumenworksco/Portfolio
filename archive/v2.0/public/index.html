@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+
+<!-- Head -->
+
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <!-- Primary Meta Tags -->
+  <title>Florian's portfolio</title>
+  <meta name="title" content="Florian's portfolio">
+  <meta name="description" content="Florian Braun's portfolio website">
+  <link rel="icon" href="./src/assets/images/favicon.ico" type="image/ico" sizes="1024x1024">
+
+  <!-- Open Graph / Facebook -->
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://florianb.info/">
+  <meta property="og:title" content="Florian's portfolio">
+  <meta property="og:description" content="Florian Braun's portfolio website">
+  <meta property="og:image" content="">
+
+  <!-- Twitter -->
+  <meta property="twitter:card" content="summary_large_image">
+  <meta property="twitter:url" content="https://florianb.info/">
+  <meta property="twitter:title" content="Florian's portfolio">
+  <meta property="twitter:description" content="Florian Braun's portfolio website">
+  <meta property="twitter:image" content="">
+
+  <!-- Links -->
+  <link rel="stylesheet" href="./src/styles/style.css" />
+  <link rel="stylesheet" href="./src/styles/responsive.css" />
+  <link rel="stylesheet" href="https://unpkg.com/aos@next/dist/aos.css" />
+
+  <!-- Scripts -->
+  <script type="module" src="./src/scripts/script.ts"></script>
+  <script src="./src/scripts/script.js"></script>
+  <script src="https://unpkg.com/aos@next/dist/aos.js"></script>
+</head>
+
+<!-- Body -->
+
+<body>
+  <nav id="header"></nav>
+
+  <section class="centered pb1">
+    <div class="glow">
+      <h1 class="header light_colored" data-aos="fade-right">Hey 👋,</h1>
+      <h1 class="header" data-aos="fade-right">I'm <span class="magic-text">Florian</span> .</h1>
+    </div>
+    <b class="hr anim" style="width: 35%;" data-aos="fade-in"></b>
+  </section>
+
+  <section class="centered pb1">
+    <div class="tagged">
+      <h1 class="normal light_colored" data-aos="fade-out">
+        I am <span id="age"></span>; passionate about Business & Technology
+        <br>
+        Student @ <span class="dark_highlight">KU Leuven</span>; Founder & CEO @ <span class="dark_highlight">CORE</span>
+      </h1>
+    </div>
+    <b class="hr anim" style="width: 75%;" data-aos="fade-in"></b>
+  </section>
+
+  <section class="centered pb2">
+    <div>
+      <h1 class="huge" data-aos="fade-in"><code data-value="Current Affairs">Current Affairs</code></h1>
+    </div>
+    <b class="hr anim" style="width: 45%;" data-aos="fade-in"></b>
+  </section>
+
+  <section class="centered">
+    <div class="box animated">
+      <a href="https://github.com/stars/iPwnds/lists/websites" class="normal light_colored" data-aos="fade-out">
+        Computer Science
+      </a>
+    </div>
+    <div class="box animated">
+      <a href="https://github.com/iPwnds" class="normal light_colored" data-aos="fade-out">
+        Economics
+      </a>
+    </div>
+    <div class="box animated">
+      <a href="https://github.com/iPwnds" class="normal light_colored" data-aos="fade-out">
+        Stock Trader
+      </a>
+    </div>
+  </section>
+
+  <nav id="footer"></nav>
+
+  <script>
+    AOS.init({
+      once: false,
+      mirror: true,
+      anchorPlacement: 'top-bottom',
+      offset: 0,
+      duration: 1000
+    });
+  </script>
+</body>
+</html>
