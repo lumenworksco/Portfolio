@@ -5,13 +5,15 @@
 
 /* "Matcha Term" is a subset of Moralerspace Neon (Monaspace Neon + IBM Plex Sans JP), renamed because
    the SIL OFL 1.1 reserves the original name for unmodified copies. "Matcha Icons" is five Octicons
-   glyphs (MIT) from JetBrainsMono Nerd Font. Licences and notices: public/terminal/CREDITS.txt. */
+   glyphs (MIT) from JetBrainsMono Nerd Font. Licences and notices: public/terminal/CREDITS.txt.
+   Matcha Term swaps in: its cells are 0.6em, like the monospace fonts it falls back to, so the text
+   shows at once on a slow phone and only the letter shapes change when the font arrives. */
 @font-face {
   font-family: "Matcha Term";
   src: url("/terminal/fonts/matcha-term-regular.woff2") format("woff2");
   font-weight: 400;
   font-style: normal;
-  font-display: block;
+  font-display: swap;
 }
 
 @font-face {
@@ -19,7 +21,7 @@
   src: url("/terminal/fonts/matcha-term-bold.woff2") format("woff2");
   font-weight: 700;
   font-style: normal;
-  font-display: block;
+  font-display: swap;
 }
 
 @font-face {
@@ -165,10 +167,12 @@
     border-radius 0.25s ease;
 }
 
+/* from 0.01, not 0: Chrome never counts text first painted at opacity 0 as the page's main content,
+   so a fade from 0 would hide the whole boot screen from Largest Contentful Paint */
 @keyframes gx-drop {
   from {
     transform: translateY(-28px);
-    opacity: 0;
+    opacity: 0.01;
   }
 }
 
@@ -574,6 +578,25 @@
   padding-left: 2ch;
 }
 
+.gx-proverb[data-wait] {
+  visibility: hidden;
+}
+
+/* the first boot hint, written for the screen it lands on */
+.gx-only-narrow {
+  display: none;
+}
+
+@media (pointer: coarse), (max-width: 639px) {
+  .gx-only-narrow {
+    display: block;
+  }
+
+  .gx-only-wide {
+    display: none;
+  }
+}
+
 .gx-proverb > div:first-child {
   display: flex;
   flex-wrap: wrap;
@@ -925,12 +948,21 @@
     padding: 10px 0;
   }
 
+  /* the dots stay 12px; the buttons around them grow to 32px, and 40px tall with the strip above and below */
+  .gx-light {
+    box-sizing: content-box;
+    padding: 10px;
+    background-clip: content-box;
+    box-shadow: none;
+  }
+
   .gx-light::before {
-    inset: -14px -6px;
+    inset: -4px 0;
   }
 
   .gx-lights {
-    gap: 14px;
+    gap: 0;
+    margin-left: -10px;
   }
 
   .gx-pal-item {
