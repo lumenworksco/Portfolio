@@ -76,14 +76,14 @@ const hashAgent = (s: string) => (Array.from(s).reduce((a, ch) => (a * 31 + ch.c
 const pad = (s: string, n: number) => (s.length >= n ? s + " " : s + " ".repeat(n - s.length));
 const slug = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "");
 
-// ─── Nerd Font icons (eza --icons) ─────────────────────────────────────────────
+// ─── eza --icons ─────────────────────────────────────────────
 export const ICON = {
-  dir: "",
-  txt: "",
-  md: "",
-  log: "",
-  branch: "",
-  timer: "",
+  // Octicons (MIT), via Nerd Fonts' codepoints
+  dir: "\uf4d3",
+  txt: "\uf4a5",
+  md: "\uf48a",
+  log: "\uf4ed",
+  branch: "\uf418",
 };
 const iconFor = (name: string) => (name.endsWith(".md") ? ICON.md : name.endsWith(".log") ? ICON.log : ICON.txt);
 
