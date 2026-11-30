@@ -3,15 +3,24 @@
 // not-found.tsx sits in the root layout's tree and an imported stylesheet would be loaded,
 // render-blocking, by every page on the site. Next still carries the 404 in every page's
 // RSC payload (as inert data), so the text is minified to keep that small.
+/** Drop comments and whitespace. Spaces before ":" stay, since ".a ::selection" needs its space. */
+export function minify(css: string): string {
+  return css
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/\s+/g, " ")
+    .replace(/\s*([{};,])\s*/g, "$1")
+    .trim();
+}
+
 export function RouteStyles() {
   return (
     <style href="braunf-routes" precedence="default">
-      {MIN}
+      {CSS}
     </style>
   );
 }
 
-const CSS = `
+const CSS = minify(`
 .rt-shell {
   --bg: #070908;
   --line: #1d231f;
@@ -88,15 +97,6 @@ const CSS = `
   color: var(--accent);
 }
 
-.rt-big {
-  margin: -6px 0 -10px;
-  font-size: clamp(104px, 26vw, 196px);
-  font-weight: 700;
-  line-height: 0.85;
-  letter-spacing: -0.05em;
-  color: var(--accent);
-  text-shadow: 0 0 60px rgba(43, 227, 138, 0.3);
-}
 
 .rt-title {
   margin: 0;
@@ -120,62 +120,6 @@ const CSS = `
   overflow-wrap: anywhere;
 }
 
-/* The agents' search, written out as a log. */
-.rt-log {
-  width: 100%;
-  margin: 4px 0 0;
-  padding: 14px 16px;
-  list-style: none;
-  border: 1px solid var(--line-2);
-  border-radius: 10px;
-  background: rgba(13, 16, 14, 0.82);
-  font-family: var(--mono);
-  font-size: 12.5px;
-  line-height: 1.75;
-  color: var(--dim);
-}
-
-.rt-log li {
-  display: flex;
-  gap: 14px;
-  animation: rt-write 0.32s steps(14, end) both;
-}
-
-.rt-log li:nth-child(2) { animation-delay: 0.25s; }
-.rt-log li:nth-child(3) { animation-delay: 0.5s; }
-.rt-log li:nth-child(4) { animation-delay: 0.75s; }
-
-.rt-log b {
-  flex: none;
-  width: 56px;
-  font-weight: 700;
-  color: var(--accent);
-}
-
-.rt-log li > span {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.rt-log em {
-  font-style: normal;
-  color: var(--text);
-}
-
-.rt-cursor {
-  display: inline-block;
-  width: 0.6em;
-  height: 1.1em;
-  margin-left: 4px;
-  vertical-align: -0.2em;
-  background: var(--accent);
-  animation: rt-blink 1s steps(2, start) infinite;
-}
-
-@keyframes rt-write {
-  from { clip-path: inset(0 100% 0 0); }
-  to { clip-path: inset(0 0 0 0); }
-}
 
 @keyframes rt-blink {
   to { visibility: hidden; }
@@ -252,8 +196,6 @@ const CSS = `
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rt-log li,
-  .rt-cursor,
   .rt-progress::after {
     animation: none;
   }
@@ -266,10 +208,4 @@ const CSS = `
     transition: none;
   }
 }
-`;
-
-// Drop comments and whitespace. Spaces before ":" stay, since ".a ::selection" needs its space.
-const MIN = CSS.replace(/\/\*[\s\S]*?\*\//g, "")
-  .replace(/\s+/g, " ")
-  .replace(/\s*([{};,])\s*/g, "$1")
-  .trim();
+`);
