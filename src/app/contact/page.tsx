@@ -11,6 +11,8 @@ import { playHoverBlip, playConfirmChime } from "@/lib/uiSfx";
 import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
 
 const EMAIL = "contact@braunf.com";
+const LOG_TEXT = "Open to internships, research collaborations and good conversations.";
+const LOG_CTA = "Pick a channel.";
 
 const CHANNELS = [
   { id: "email", n: "01", label: "Email", value: EMAIL, href: `mailto:${EMAIL}`, external: false, color: "#ff5a4e" },
@@ -478,23 +480,26 @@ export default function ContactPage() {
         <Giant fit={5.6} label="Let's talk">
           LET&apos;S TALK.
         </Giant>
-        <p className="rm-log">
-          <span className="rm-log-who">florian&gt;</span>
-          <span>
-            <TypewriterText
-              segments={[
-                { text: "Open to internships, research collaborations and good conversations. " },
-                { text: "Pick a channel.", style: { color: "var(--text)", fontWeight: 700 } },
-              ]}
-              startDelay={250}
-            />
-            <span className="rm-caret" aria-hidden="true" />
-          </span>
-        </p>
-
         <div className="ct-stage" ref={stageRef}>
           <div className="ct-grid">
             <section aria-label="Ways to reach me" className="ct-chan">
+              <p className="rm-log">
+                <span className="rm-log-who">florian&gt;</span>
+                {/* The invisible copy holds the line's final height, so the rows below don't
+                    shift while it types. */}
+                <span className="ct-log-text">
+                  <span className="ct-log-ghost" aria-hidden="true">
+                    {LOG_TEXT} <b>{LOG_CTA}</b>
+                  </span>
+                  <span className="ct-log-live">
+                    <TypewriterText
+                      segments={[{ text: `${LOG_TEXT} ` }, { text: LOG_CTA, style: { color: "var(--text)", fontWeight: 700 } }]}
+                      startDelay={250}
+                    />
+                    <span className="rm-caret" aria-hidden="true" />
+                  </span>
+                </span>
+              </p>
               <ul className="ct-rows">
                 {CHANNELS.map((c, i) => (
                   <li
