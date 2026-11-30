@@ -30,7 +30,7 @@ import { useSeenAchievements } from "@/lib/useSeenAchievements";
 import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
 import { useMusicPref } from "@/lib/musicPref";
 import { playHoverBlip, playConfirmChime, playPowerOn, playShutterClick } from "@/lib/uiSfx";
-import ChiptuneMusic from "@/components/ui/ChiptuneMusic";
+import ChiptuneMusic from "@/components/ui/ChiptuneMusicClassic";
 import PocketOperator from "@/components/ui/PocketOperator";
 import PolaroidStack from "@/components/ui/PolaroidStack";
 
