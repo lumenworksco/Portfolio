@@ -24,6 +24,8 @@ const CSS = minify(`
 }
 
 .lost-copy {
+  /* Room under the buttons for the agents to line up in. */
+  padding-bottom: 34px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -64,7 +66,6 @@ const CSS = minify(`
 
 .lost-hint {
   margin: -6px 0 0;
-  padding-bottom: 30px;
   font-family: var(--mono);
   font-size: 12px;
   color: var(--dim);
@@ -137,7 +138,7 @@ const CSS = minify(`
 .lost-row {
   position: relative;
   display: grid;
-  grid-template-columns: 4.5ch 20ch minmax(0, 1fr) auto;
+  grid-template-columns: 5.5ch 20ch minmax(0, 1fr) auto;
   align-items: center;
   column-gap: 8px;
   min-height: 32px;
@@ -209,7 +210,7 @@ const CSS = minify(`
 }
 
 @media (max-width: 560px) {
-  .lost-row { grid-template-columns: 4.5ch minmax(0, 1fr) auto; }
+  .lost-row { grid-template-columns: 5.5ch minmax(0, 1fr) auto; }
   .lost-route { display: none; }
   .lost-note { grid-column: 2 / -1; }
   .lost-log { font-size: 11px; }

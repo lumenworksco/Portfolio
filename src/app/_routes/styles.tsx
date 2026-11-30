@@ -105,6 +105,7 @@ const CSS = minify(`
   line-height: 1.1;
   letter-spacing: -0.02em;
   color: #fff;
+  text-wrap: balance;
 }
 
 .rt-text {

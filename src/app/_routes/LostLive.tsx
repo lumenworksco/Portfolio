@@ -180,7 +180,7 @@ export default function LostLive() {
   }, [reduced, info, crew]);
 
   // Fly the cursors. Positions go straight to the DOM; the loop stops once they settle
-  // and wakes for a moment on scroll or resize.
+  // and wakes for a moment on resize (or scroll, for targets that move with layout).
   useEffect(() => {
     if (reduced) return;
     const pos = crew.map(() => ({ x: NaN, y: NaN }));
@@ -191,9 +191,14 @@ export default function LostLive() {
       const dt = Math.min(64, now - last);
       last = now;
       const k = 1 - Math.exp(-dt / 120);
+      // Positions are in the layer's own coordinates, so the agents scroll with the page
+      // and never get pinned over content that happens to be at the edge of the screen.
+      const layer = nodes.current[0]?.parentElement?.getBoundingClientRect();
       const core = document.querySelector("[data-core]")?.getBoundingClientRect();
-      const W = window.innerWidth;
-      const H = window.innerHeight;
+      const ox = layer?.left ?? 0;
+      const oy = layer?.top ?? 0;
+      const W = layer?.width ?? window.innerWidth;
+      const H = layer?.height ?? window.innerHeight;
       crew.forEach((_, i) => {
         const el = nodes.current[i];
         if (!el || !core) return;
@@ -229,9 +234,9 @@ export default function LostLive() {
         }
         p.x += (tx - p.x) * k;
         p.y += (ty - p.y) * k;
-        const x = Math.max(4, Math.min(W - 70, p.x));
-        const y = Math.max(4, Math.min(H - 30, p.y));
-        el.style.transform = `translate3d(${x - 2}px, ${y - 1.5}px, 0)`;
+        const x = Math.max(ox + 4, Math.min(ox + W - 70, p.x));
+        const y = Math.max(oy + 4, Math.min(oy + H - 30, p.y));
+        el.style.transform = `translate3d(${x - ox - 2}px, ${y - oy - 1.5}px, 0)`;
         el.style.opacity = "1";
       });
       raf = now < stopAt.current && !document.hidden ? requestAnimationFrame(tick) : 0;
@@ -292,7 +297,7 @@ export default function LostLive() {
 }
 
 const LIVE_CSS = minify(`
-.lost-agents { position: fixed; inset: 0; z-index: 5; pointer-events: none; overflow: hidden; }
+.lost-agents { position: absolute; inset: 0; z-index: 5; pointer-events: none; overflow: hidden; }
 .lost-agent { position: absolute; left: 0; top: 0; opacity: 0; transition: opacity 0.3s; will-change: transform; }
 .lost-agent svg { display: block; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.5)); }
 .lost-agent span {
