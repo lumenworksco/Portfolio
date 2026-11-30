@@ -14,6 +14,29 @@ const EMAIL = "contact@braunf.com";
 const LOG_TEXT = "Open to internships, research collaborations and good conversations.";
 const LOG_CTA = "Pick a channel.";
 
+type CopyState = "idle" | "done" | "failed";
+
+/** The Clipboard API needs a secure context (https or localhost). Elsewhere, such as the
+ *  dev server opened over the local network, fall back to a hidden textarea, then put
+ *  focus back where it was. */
+async function writeClipboard(text: string) {
+  if (navigator.clipboard && window.isSecureContext) {
+    await navigator.clipboard.writeText(text);
+    return;
+  }
+  const previous = document.activeElement as HTMLElement | null;
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.setAttribute("readonly", "");
+  Object.assign(ta.style, { position: "fixed", top: "0", left: "0", opacity: "0" });
+  document.body.appendChild(ta);
+  ta.select();
+  const ok = document.execCommand("copy");
+  ta.remove();
+  previous?.focus();
+  if (!ok) throw new Error("Copy was refused");
+}
+
 const CHANNELS = [
   { id: "email", n: "01", label: "Email", value: EMAIL, href: `mailto:${EMAIL}`, external: false, color: "#ff5a4e" },
   { id: "linkedin", n: "02", label: "LinkedIn", value: "in/braunflorian25", href: "https://www.linkedin.com/in/braunflorian25/", external: true, color: "#5cc2ee" },
@@ -129,7 +152,7 @@ function NetworkMap({
   wired,
   reduced,
   burst,
-  copied,
+  copyState,
   nodeRefs,
   mapRef,
 }: {
@@ -138,7 +161,7 @@ function NetworkMap({
   wired: Set<string>;
   reduced: boolean;
   burst: number;
-  copied: boolean;
+  copyState: CopyState;
   nodeRefs: React.RefObject<(Element | null)[]>;
   mapRef: React.RefObject<HTMLDivElement | null>;
 }) {
@@ -197,7 +220,7 @@ function NetworkMap({
         <svg
           viewBox={`0 0 ${GW * CELL} ${GH * CELL}`}
           className="ct-map-svg"
-          role="img"
+          role="group"
           aria-label={`Map with ${CHANNELS.map((c) => c.label).join(", ")} as towns, each wired to you`}
           onPointerMove={onMove}
           onPointerLeave={() => setCell(null)}
@@ -300,15 +323,21 @@ function NetworkMap({
           </g>
         </svg>
       </div>
-      <div className="ct-map-foot" aria-live="polite">
+      {/* Visual only: hover routes change it constantly, so the copy result is announced
+          by the page's own status region instead. */}
+      <div className="ct-map-foot" aria-hidden="true">
         <span>&gt;</span>
-        {copied ? (
+        {copyState === "done" ? (
           <span className="ct-map-msg">
-            packet sent · <b>{EMAIL}</b> copied to clipboard
+            packet sent · <b>{EMAIL}</b> copied
+          </span>
+        ) : copyState === "failed" ? (
+          <span className="ct-map-msg">
+            copy blocked · <b>{EMAIL}</b>
           </span>
         ) : hovered ? (
           <span className="ct-map-msg">
-            route you → {hovered.id} · {routeCells(hovered.id)} cells · <b>{hovered.value}</b>
+            route you → {hovered.id} · <b>{hovered.value}</b>
           </span>
         ) : (
           <span className="ct-map-msg">you are here · pick a town</span>
@@ -319,7 +348,8 @@ function NetworkMap({
 }
 
 export default function ContactPage() {
-  const [copied, setCopied] = useState(false);
+  const [copyState, setCopyState] = useState<CopyState>("idle");
+  const copied = copyState === "done";
   const [burst, setBurst] = useState(0);
   const [active, setActive] = useState<string | null>(null);
   const [wiredState, setWired] = useState<Set<string>>(() => new Set());
@@ -339,16 +369,17 @@ export default function ContactPage() {
   const wire = useCallback((id: string) => setWired((s) => (s.has(id) ? s : new Set(s).add(id))), []);
 
   const copy = useCallback(async () => {
+    window.clearTimeout(copiedTimer.current);
     try {
-      await navigator.clipboard.writeText(EMAIL);
+      await writeClipboard(EMAIL);
       playConfirmChime();
-      setCopied(true);
+      setCopyState("done");
       setBurst((b) => b + 1);
-      window.clearTimeout(copiedTimer.current);
-      copiedTimer.current = window.setTimeout(() => setCopied(false), 2200);
     } catch {
-      // Clipboard can be unavailable; the address is visible on the page.
+      // Both ways of copying were refused; the address stays visible on the page.
+      setCopyState("failed");
     }
+    copiedTimer.current = window.setTimeout(() => setCopyState("idle"), 2400);
   }, []);
 
   useEffect(() => () => window.clearTimeout(copiedTimer.current), []);
@@ -474,6 +505,9 @@ export default function ContactPage() {
         <style>{`.ct-map[data-state="sleep"] .ct-cell { opacity: 1; }`}</style>
       </noscript>
       <main className="rm-main ct-main">
+        <p className="ct-sr" role="status">
+          {copyState === "done" ? "Email address copied." : copyState === "failed" ? `Couldn't copy. The address is ${EMAIL}.` : ""}
+        </p>
         <p className="rm-marker">
           {"// "}ROOM_03 CONTACT <span className="ct-marker-meta">CHANNELS [04] · ALL OPEN</span>
         </p>
@@ -580,7 +614,7 @@ export default function ContactPage() {
               wired={wired}
               reduced={reduced}
               burst={burst}
-              copied={copied}
+              copyState={copyState}
               nodeRefs={nodeRefs}
               mapRef={mapRef}
             />

@@ -30,6 +30,17 @@
   display: flow-root;
 }
 
+/* Announced to screen readers, never shown. */
+.ct-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* Labels on this page use the pixel font (Press Start 2P), like the map. */
 .ct-main .rm-marker {
   font-family: var(--font-pixel), var(--mono);
@@ -645,6 +656,9 @@
 }
 
 .ct-sites-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
   margin: 0 0 16px;
   font-family: var(--font-pixel), var(--mono);
   font-size: 10px;
@@ -654,7 +668,7 @@
 }
 
 .ct-sites-head span {
-  margin-left: 6px;
+  white-space: nowrap;
   color: var(--faint);
 }
 
@@ -708,11 +722,11 @@
 
 .ct-site-domain {
   padding-right: 22px;
+  white-space: nowrap;
   font-family: var(--font-pixel), var(--mono);
   font-size: 8.5px;
   line-height: 1.6;
   color: var(--c);
-  overflow-wrap: anywhere;
 }
 
 .ct-site-domain::before {
@@ -755,17 +769,6 @@
     display: none;
   }
 
-  .ct-sites ul {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .ct-sites li:nth-child(3) {
-    border-left: 0;
-  }
-
-  .ct-sites li:nth-child(n + 3) {
-    border-top: 1px solid var(--line-2);
-  }
 }
 
 @media (hover: none) {
@@ -866,7 +869,22 @@
   }
 }
 
-@media (max-width: 479px) {
+/* The sites strip: four across only where the pixel domains fit on one line. */
+@media (max-width: 1199px) {
+  .ct-sites ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ct-sites li:nth-child(3) {
+    border-left: 0;
+  }
+
+  .ct-sites li:nth-child(n + 3) {
+    border-top: 1px solid var(--line-2);
+  }
+}
+
+@media (max-width: 559px) {
   .ct-sites ul {
     grid-template-columns: 1fr;
   }
@@ -939,5 +957,20 @@
   .ct-map-foot {
     font-size: 8px;
     letter-spacing: 0.04em;
+  }
+}
+
+/* The smallest phones scale the map down furthest, so the towns' tap areas grow more. */
+@media (pointer: coarse) and (max-width: 359px) {
+  .ct-node-hit {
+    transform: scale(2.2);
+  }
+}
+
+@media (max-width: 339px) {
+  .ct-map-foot {
+    gap: 6px;
+    padding-inline: 8px;
+    letter-spacing: 0;
   }
 }
