@@ -85,7 +85,7 @@ public/        Open Graph image, audio assets and the collector-card images
 
 ## Deployment
 
-[braunf.com](https://braunf.com) is hosted on Vercel, connected to this repository. Pushes to `master` deploy to production; every other branch and pull request gets its own preview URL. Vercel detects Next.js on its own, so there is no config file: it runs `npm run build` and serves the static export in `out/`. The domain is set in the Vercel project (Settings → Domains).
+[braunf.com](https://braunf.com) is hosted on Vercel, connected to this repository. Pushes to `main` deploy to production; every other branch and pull request gets its own preview URL. Vercel detects Next.js on its own, so there is no config file: it runs `npm run build` and serves the static export in `out/`. The domain is set in the Vercel project (Settings → Domains).
 
 The Pokédex's last-updated date comes from git history at build time. Vercel clones only recent commits, so `next.config.ts` fetches the full history first and falls back to `POKEDEX_UPDATED_FALLBACK` if it can't.
 

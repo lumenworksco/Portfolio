@@ -24,7 +24,7 @@ npx tsc --noEmit
 
 ## Deploy
 
-- A push to `master` deploys to production (braunf.com).
+- A push to `main` deploys to production (braunf.com).
 - Every other branch and every pull request gets its own preview URL, posted on the pull request.
 - Previews sit behind Vercel login. From the command line, read one with `vercel curl <path> --deployment <preview-url>`.
 - Vercel detects Next.js on its own: it runs `npm run build` and serves `out/`. `out/404.html` answers unknown paths.
@@ -35,11 +35,11 @@ npx tsc --noEmit
 
 | Branch | Vercel | Address |
 | --- | --- | --- |
-| `master` | Production | braunf.com (everyone) |
+| `main` | Production | braunf.com (everyone) |
 | `dev` | Preview | dev.braunf.com (behind Vercel login) |
 | anything else | Preview | its own URL, posted on the pull request |
 
-Work happens on `page/*` branches (one per page) and merges into `dev`. Merging `dev` into `master` puts it live. To ship one finished piece ahead of the rest, make a small `release/*` branch off `master` with only that piece, as was done for Contact (PR #4) and Terminal (PR #5).
+Work happens on `page/*` branches (one per page) and merges into `dev`. Merging `dev` into `main` puts it live. To ship one finished piece ahead of the rest, make a small `release/*` branch off `main` with only that piece, as was done for Contact (PR #4) and Terminal (PR #5).
 
 ## What is live
 
