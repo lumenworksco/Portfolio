@@ -495,7 +495,7 @@ export default function HomePage() {
           )}
         </nav>
         <p>
-          © 2026 Florian Braùn. Leuven, Belgium. Press <kbd>`</kbd> for something hidden.
+          © 2016–{process.env.NEXT_PUBLIC_BUILD_YEAR} Florian Braùn. Leuven, Belgium. Press <kbd>`</kbd> for something hidden.
         </p>
       </footer>
 

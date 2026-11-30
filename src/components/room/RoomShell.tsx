@@ -83,7 +83,7 @@ export default function RoomShell({
           </a>
         </nav>
         <p>
-          © 2026 Florian Braùn. <span className="rm-press">Press</span>
+          © 2016–{process.env.NEXT_PUBLIC_BUILD_YEAR} Florian Braùn. <span className="rm-press">Press</span>
           <span className="rm-tap">Tap</span>{" "}
           {/* The key is also a link, since phones have no backtick key. */}
           <Link href="/terminal/" className="rm-secret" aria-label="Open the hidden terminal">

@@ -36,6 +36,9 @@ const nextConfig: NextConfig = {
     // Vercel sets VERCEL=1 while it builds. Analytics only loads there: elsewhere its script
     // (served by Vercel at /_vercel/insights) doesn't exist.
     NEXT_PUBLIC_ON_VERCEL: process.env.VERCEL ? "1" : "",
+    // The footers' copyright runs from 2016, when Florian started in computer science,
+    // to the year the site was built, so it never needs bumping by hand.
+    NEXT_PUBLIC_BUILD_YEAR: String(new Date().getFullYear()),
   },
 };
 
