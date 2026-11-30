@@ -419,6 +419,8 @@ function Palette({ actions, onClose }: { actions: Action[]; onClose: () => void 
 export default function TerminalPage() {
   const router = useRouter();
   const [rows, setRows] = useState<Row[]>(FIRST_BOOT);
+  // drop in only when opened from another page; when the page loads directly, its HTML already has the window
+  const [drop] = useState(() => typeof document !== "undefined" && !document.querySelector(".gx"));
   const [busy, setBusy] = useState(true);
   const [running, setRunning] = useState("");
   const [input, setInput] = useState("");
@@ -1131,7 +1133,7 @@ export default function TerminalPage() {
   const title = busy && running ? running : "~";
 
   return (
-    <div ref={rootRef} className="gx" data-full={full || undefined} data-leaving={leaving || undefined}>
+    <div ref={rootRef} className="gx" data-drop={drop || undefined} data-full={full || undefined} data-leaving={leaving || undefined}>
       <div className="gx-desk" aria-hidden>
         <div className="gx-desk-orb" />
       </div>
