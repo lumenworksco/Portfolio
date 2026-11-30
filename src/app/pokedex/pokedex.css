@@ -65,25 +65,22 @@
 }
 
 .dx-spread-bar {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(var(--n, 63), minmax(0, 1fr));
   gap: 3px;
-  height: 10px;
 }
 
+/* One pixel block per type badge on the entries. */
 .dx-spread-bar i {
-  flex-basis: 0;
-  min-width: 4px;
-  border-radius: 2px;
+  height: 12px;
   background: var(--t);
-  box-shadow: 0 0 12px -2px color-mix(in srgb, var(--t) 70%, transparent);
-  transform-origin: left center;
-  animation: dx-grow 0.7s cubic-bezier(0.22, 1, 0.36, 1) calc(0.35s + var(--d)) backwards;
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  animation: dx-pop 0.3s steps(3) calc(0.3s + var(--d)) backwards;
 }
 
-@keyframes dx-grow {
+@keyframes dx-pop {
   from {
-    transform: scaleX(0);
-    opacity: 0;
+    transform: scale(0);
   }
 }
 
@@ -116,6 +113,49 @@
 .dx-spread-key b {
   font-weight: 400;
   color: color-mix(in srgb, var(--t) 70%, #fff);
+}
+
+/* ---------- Retro touches: menu cursor and the dialogue arrow ---------- */
+
+.dx-cursor {
+  display: none;
+  font-family: var(--font-pixel), var(--mono);
+  font-size: 9px;
+  font-weight: 400;
+  color: var(--accent);
+  animation: dx-blink 0.9s steps(2, jump-none) infinite;
+}
+
+.dx-tab[aria-selected="true"] .dx-cursor {
+  display: inline;
+}
+
+.dx-filters button[aria-pressed="true"] .dx-cursor {
+  display: inline;
+  margin-right: 6px;
+  font-size: 8px;
+  color: var(--accent-ink);
+}
+
+/* Prof. Braùn's line ends with the old dialogue box's ▼. */
+.rm-log:has(.dx-next) {
+  position: relative;
+  padding-right: 34px;
+}
+
+.dx-next {
+  position: absolute;
+  right: 12px;
+  bottom: 10px;
+  font-size: 10px;
+  color: var(--accent);
+  animation: dx-bob 1s ease-in-out infinite;
+}
+
+@keyframes dx-bob {
+  50% {
+    transform: translateY(3px);
+  }
 }
 
 /* ---------- Tabs ---------- */
@@ -293,8 +333,8 @@
 }
 
 .dx-cells i[data-on] {
-  background: var(--accent);
-  box-shadow: 0 0 6px rgba(var(--glow), 0.6);
+  background: var(--t);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--t) 60%, transparent);
 }
 
 /* ---------- Filters ---------- */
@@ -476,13 +516,21 @@
 .dx-icon {
   display: grid;
   place-items: center;
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   margin-bottom: 14px;
-  border-radius: 10px;
-  color: var(--t);
-  background: color-mix(in srgb, var(--t) 12%, transparent);
-  border: 1px solid color-mix(in srgb, var(--t) 30%, transparent);
+  border: 2px solid #0a0f10;
+  border-radius: 8px;
+  color: #fff;
+  background:
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.14) 0 3px, transparent 3px 6px),
+    var(--t);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--t) 45%, transparent), 0 3px 0 rgba(0, 0, 0, 0.35);
+  filter: drop-shadow(0 0 0 transparent);
+}
+
+.dx-icon svg {
+  filter: drop-shadow(1px 1px 0 rgba(0, 0, 0, 0.45));
 }
 
 .dx-name {
@@ -509,22 +557,27 @@
 .dx-type {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 3px 8px 3px 7px;
-  border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--t) 40%, transparent);
-  background: color-mix(in srgb, var(--t) 10%, transparent);
-  color: color-mix(in srgb, var(--t) 70%, #fff);
-  font-family: var(--mono);
-  font-size: 10px;
-  letter-spacing: 0.08em;
+  padding: 5px 7px 4px;
+  border: 1px solid color-mix(in srgb, var(--t) 60%, #000);
+  border-radius: 4px;
+  background: var(--t);
+  color: var(--ink, #fff);
+  font-family: var(--font-pixel), var(--mono);
+  font-size: 8px;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
 
-.dx-type i {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--t);
+/* Pixel lettering for dex numbers and labels. */
+.dx-px {
+  font-family: var(--font-pixel), var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.06em;
+}
+
+.dx-card .dx-no {
+  color: color-mix(in srgb, var(--t) 75%, #fff);
 }
 
 .dx-hl {
@@ -533,7 +586,7 @@
   font-family: var(--mono);
   font-size: 11.5px;
   line-height: 1.45;
-  color: var(--accent);
+  color: color-mix(in srgb, var(--t) 70%, #fff);
 }
 
 .dx-empty {
@@ -574,7 +627,7 @@
   color: var(--accent-ink);
 }
 
-/* ---------- Entry detail ---------- */
+/* ---------- Entry detail: a retro handheld (casing, screen and LCD as on Contact's map) ---------- */
 
 .dx-overlay {
   position: fixed;
@@ -591,185 +644,239 @@
 
 .dx-modal {
   position: relative;
+  display: flex;
+  flex-direction: column;
   width: 100%;
-  max-width: 520px;
-  max-height: 86vh;
-  overflow-y: auto;
-  padding: 26px;
-  border: 1px solid var(--line-2);
-  border-radius: 14px;
-  background:
-    radial-gradient(320px 200px at 100% 0%, color-mix(in srgb, var(--t) 16%, transparent), transparent 70%),
-    var(--panel);
-  color: var(--text);
-  box-shadow: 0 40px 90px -30px rgba(0, 0, 0, 0.9), 0 0 80px -30px color-mix(in srgb, var(--t) 60%, transparent);
+  max-width: 540px;
+  max-height: min(88vh, 860px);
+  padding: 12px;
+  border: 2px solid #050807;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #24312c, #121a17);
+  color: #1c1c1c;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.1),
+    0 0 0 1px rgba(255, 255, 255, 0.06),
+    0 40px 90px -40px color-mix(in srgb, var(--t) 70%, transparent),
+    0 30px 60px rgba(0, 0, 0, 0.55);
 }
 
 .dx-modal .rm-sel {
   opacity: 1;
-  inset: 8px;
+  inset: -7px;
 }
 
-.dx-modal .rm-sel span {
-  bottom: auto;
-  top: 8px;
-  left: 10px;
+.dx-dev-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 0 10px 4px;
+  font-family: var(--font-pixel), var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #bfe9dc;
+}
+
+.dx-dev-led {
+  width: 7px;
+  height: 7px;
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent);
+}
+
+.dx-dev-no {
+  margin-left: auto;
+  color: color-mix(in srgb, var(--t) 70%, #fff);
 }
 
 .dx-close {
-  position: absolute;
-  top: 18px;
-  right: 18px;
-  z-index: 1;
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
-  border: 1px solid var(--line-2);
-  border-radius: 8px;
-  background: var(--panel-2);
-  color: var(--dim);
+  width: 30px;
+  height: 30px;
+  border: 2px solid #0a0f10;
+  border-radius: 6px;
+  background: #2f3e38;
+  color: #bfe9dc;
   cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 
 .dx-close:hover {
-  color: var(--text);
-  border-color: var(--faint);
+  background: #3a4b44;
+  color: #fff;
 }
 
-.dx-modal-no {
-  margin: 22px 0 14px;
-  font-family: var(--mono);
-  font-size: 12px;
-  letter-spacing: 0.12em;
-  color: var(--faint);
+.dx-screen {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  border: 3px solid #0a0f10;
+  border-radius: 6px;
+  background: #f3ecd6;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  scrollbar-width: thin;
 }
 
-.dx-modal-head {
+/* The entry's sprite window: its type colour in stripes, the icon drawn in white. */
+.dx-sprite {
+  position: relative;
   display: flex;
-  align-items: flex-start;
-  gap: 16px;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 120px;
+  padding: 16px;
+  border-bottom: 3px solid #0a0f10;
+  background:
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.1) 0 4px, transparent 4px 8px),
+    var(--t);
 }
 
-.dx-modal-icon {
-  flex: none;
+.dx-sprite-icon {
   display: grid;
   place-items: center;
-  width: 58px;
-  height: 58px;
-  border-radius: 14px;
-  color: var(--t);
-  background: color-mix(in srgb, var(--t) 14%, transparent);
-  border: 1px solid color-mix(in srgb, var(--t) 35%, transparent);
-  box-shadow: 0 0 40px -10px var(--t);
+  width: 76px;
+  height: 76px;
+  border: 3px solid #0a0f10;
+  border-radius: 50%;
+  background: #f7f4e3;
+  color: color-mix(in srgb, var(--t) 80%, #000);
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.25);
 }
 
-.dx-modal h2 {
+.dx-sprite .dx-types {
+  justify-content: flex-end;
+  margin: 0;
+}
+
+.dx-sprite .dx-type {
+  border-color: #0a0f10;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.3);
+}
+
+.dx-paper {
+  padding: 18px 20px 20px;
+}
+
+.dx-paper h2 {
   margin: 0;
   font-size: 24px;
   font-weight: 700;
   line-height: 1.15;
   letter-spacing: -0.02em;
-}
-
-.dx-modal .dx-types {
-  margin-top: 10px;
+  color: #141414;
 }
 
 .dx-facts {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin: 22px 0 0;
+  gap: 8px;
+  margin: 16px 0 0;
 }
 
 .dx-facts div {
-  padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--panel-2);
+  padding: 9px 11px;
+  border: 2px solid #d8cfb3;
+  border-radius: 6px;
+  background: #fbf7ea;
 }
 
 .dx-facts dt {
-  font-family: var(--mono);
-  font-size: 10px;
-  letter-spacing: 0.16em;
+  font-family: var(--font-pixel), var(--mono);
+  font-size: 8px;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--faint);
+  color: color-mix(in srgb, var(--t) 70%, #000);
 }
 
 .dx-facts dd {
-  margin: 4px 0 0;
+  margin: 6px 0 0;
   font-size: 14px;
   line-height: 1.35;
+  color: #1c1c1c;
 }
 
 .dx-modal-hl {
-  margin: 14px 0 0;
-  padding: 10px 12px;
-  border-left: 3px solid var(--accent);
-  border-radius: 2px 8px 8px 2px;
-  background: rgba(var(--glow), 0.07);
+  margin: 12px 0 0;
+  padding: 9px 12px;
+  border-left: 4px solid var(--t);
+  border-radius: 2px 6px 6px 2px;
+  background: color-mix(in srgb, var(--t) 16%, #fbf7ea);
   font-family: var(--mono);
   font-size: 12.5px;
+  font-weight: 700;
   line-height: 1.5;
-  color: var(--accent);
+  color: color-mix(in srgb, var(--t) 55%, #000);
 }
 
 .dx-modal-text {
-  margin: 18px 0 0;
+  margin: 14px 0 0;
   font-size: 15px;
-  line-height: 1.75;
-  color: var(--dim);
+  line-height: 1.7;
+  color: #3a3a36;
 }
 
-.dx-modal-nav {
+/* The LCD under the screen: blinking cursor, Prev, position, Next. */
+.dx-lcd {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 10px;
-  margin-top: 22px;
-  padding-top: 14px;
-  border-top: 1px solid var(--line);
-  font-family: var(--mono);
-  font-size: 12px;
-  letter-spacing: 0.1em;
-  color: var(--dim);
+  margin-top: 10px;
+  padding: 6px 8px 6px 11px;
+  border: 2px solid #0a0f10;
+  border-radius: 4px;
+  background: #a8c880;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.25);
+  font-family: var(--font-pixel), var(--mono);
+  font-size: 8px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #1f3a14;
 }
 
-.dx-modal-nav i {
-  font-style: normal;
-  color: var(--faint);
+.dx-lcd-cursor {
+  color: #cc2a22;
+  animation: dx-blink 0.9s steps(2, jump-none) infinite;
 }
 
-.dx-modal-nav button {
+.dx-modal-pos {
+  flex: 1;
+  text-align: center;
+  color: #0b1d06;
+}
+
+.dx-lcd button {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 10px;
-  border: 1px solid var(--line-2);
-  border-radius: 8px;
-  background: var(--panel-2);
-  color: var(--dim);
-  font-family: var(--mono);
+  gap: 5px;
+  min-height: 28px;
+  padding: 4px 9px;
+  border: 2px solid #1f3a14;
+  border-radius: 4px;
+  background: #bcd99a;
+  color: #0b1d06;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
   cursor: pointer;
-  transition: color 0.2s, border-color 0.2s;
 }
 
-.dx-modal-nav button:hover:not(:disabled) {
-  color: var(--accent);
-  border-color: rgba(var(--glow), 0.5);
+.dx-lcd button:hover:not(:disabled) {
+  background: #1f3a14;
+  color: #d9f0bd;
 }
 
-.dx-modal-nav button:disabled {
+.dx-lcd button:disabled {
   opacity: 0.35;
   cursor: default;
 }
 
-.dx-modal-nav button span {
-  font-size: 11px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+@keyframes dx-blink {
+  50% {
+    opacity: 0;
+  }
 }
 
 /* ---------- Now ---------- */
@@ -845,7 +952,10 @@
 }
 
 .dx-win-title {
-  color: var(--text);
+  font-family: var(--font-pixel), var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  color: #bfe9dc;
 }
 
 .dx-win-src {
@@ -1164,6 +1274,15 @@
     justify-content: space-between;
   }
 
+  .dx-spread-bar {
+    grid-template-columns: repeat(calc((var(--n, 63) + 1) / 2), minmax(0, 1fr));
+    gap: 2px;
+  }
+
+  .dx-spread-bar i {
+    height: 10px;
+  }
+
   .dx-card::after {
     top: 12px;
     right: 10px;
@@ -1263,16 +1382,42 @@
     grid-template-columns: 1fr;
   }
 
+  .dx-overlay {
+    padding: 12px;
+  }
+
   .dx-modal {
-    padding: 22px 18px;
+    padding: 10px;
+    border-radius: 14px;
+  }
+
+  .dx-sprite {
+    min-height: 96px;
+    padding: 12px;
+  }
+
+  .dx-sprite-icon {
+    width: 60px;
+    height: 60px;
+  }
+
+  .dx-paper {
+    padding: 16px 14px 18px;
+  }
+
+  .dx-paper h2 {
+    font-size: 21px;
   }
 }
 
 /* Phones: chips and highlights stay readable. */
 @media (max-width: 760px) {
-  .dx-type,
   .dx-hl {
     font-size: 11.5px;
+  }
+
+  .dx-type {
+    font-size: 9px;
   }
 
   .dx-hl {
@@ -1298,15 +1443,13 @@
 @media (pointer: coarse) {
   .dx-filters button,
   .dx-empty button,
-  .dx-modal-nav button {
+  .dx-lcd button {
     min-height: 40px;
   }
 
   .dx-close {
     width: 40px;
     height: 40px;
-    top: 14px;
-    right: 14px;
   }
 
   .dx-credit {
@@ -1351,6 +1494,9 @@
 
   .dx-card[data-intro] .rm-sel,
   .dx-spread-bar i,
+  .dx-cursor,
+  .dx-next,
+  .dx-lcd-cursor,
   .gh-skeleton > * {
     animation: none;
   }

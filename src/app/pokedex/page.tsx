@@ -80,12 +80,15 @@ const FOCUS = [
 ] as const;
 
 const tint = (type: string) => typeColors[type as keyof typeof typeColors] ?? "#A8A878";
+// Light type colours take dark lettering on their badge; the rest take white.
+const LIGHT_TYPES = new Set(["ELECTRIC", "NORMAL", "GRASS"]);
+const ink = (type: string) => (LIGHT_TYPES.has(type) ? "#1c1c1c" : "#fff");
+const typeVars = (type: string) => ({ ["--t" as string]: tint(type), ["--ink" as string]: ink(type) });
 
-// ─── Type chip: a dot in the type's colour and its name ───────────────────────
+// ─── Type badge: solid colour and pixel lettering, as on the old handheld ─────
 function TypeChip({ type }: { type: string }) {
   return (
-    <span className="dx-type" style={{ ["--t" as string]: tint(type) }}>
-      <i aria-hidden="true" />
+    <span className="dx-type" style={typeVars(type)}>
       {type}
     </span>
   );
@@ -139,7 +142,7 @@ function EntryCard({
           <span>entry/{no}</span>
         </span>
         <span className="dx-card-top">
-          <span className="dx-no">No.{no}</span>
+          <span className="dx-no dx-px">No.{no}</span>
           {seen && (
             <span className="dx-seen" title="Seen">
               <Check size={10} strokeWidth={3} aria-hidden="true" />
@@ -235,13 +238,14 @@ function EntryModal({
       transition={{ duration: 0.2 }}
       onClick={onClose}
     >
+      {/* The entry opens on a retro handheld: the one place the page goes full colour. */}
       <motion.div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-label={achievement.name}
         className="dx-modal"
-        style={{ ["--t" as string]: tint(achievement.types[0]) }}
+        style={typeVars(achievement.types[0])}
         initial={{ opacity: 0, scale: 0.96, y: 16 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.97, y: 8 }}
@@ -255,64 +259,76 @@ function EntryModal({
           <i />
           <span>entry/{no} · open</span>
         </span>
-        <button type="button" onClick={onClose} aria-label="Close" className="dx-close">
-          <X size={14} />
-        </button>
 
-        <motion.div
-          key={achievement.id}
-          className="dx-modal-body"
-          initial={reducedMotion ? false : { opacity: 0, filter: "brightness(2)" }}
-          animate={{ opacity: 1, filter: "brightness(1)" }}
-          transition={{ duration: 0.25, ease: "easeOut" }}
-        >
-          <p className="dx-modal-no" aria-hidden="true">
+        <header className="dx-dev-bar">
+          <span className="dx-dev-led" aria-hidden="true" />
+          <span>Pokédex</span>
+          <span className="dx-dev-no" aria-hidden="true">
             No.{no}
-          </p>
-          <div className="dx-modal-head">
-            <span className="dx-modal-icon" aria-hidden="true">
-              <Icon size={30} />
-            </span>
-            <div>
-              <h2>{achievement.name}</h2>
+          </span>
+          <button type="button" onClick={onClose} aria-label="Close" className="dx-close">
+            <X size={14} />
+          </button>
+        </header>
+
+        <div className="dx-screen">
+          <motion.div
+            key={achievement.id}
+            initial={reducedMotion ? false : { opacity: 0, filter: "brightness(2)" }}
+            animate={{ opacity: 1, filter: "brightness(1)" }}
+            transition={{ duration: 0.25, ease: "easeOut" }}
+          >
+            <div className="dx-sprite">
+              <span className="dx-sprite-icon" aria-hidden="true">
+                <Icon size={40} strokeWidth={2.25} />
+              </span>
               <span className="dx-types">
                 {achievement.types.map((t) => (
                   <TypeChip key={t} type={t} />
                 ))}
               </span>
             </div>
-          </div>
 
-          <dl className="dx-facts">
-            <div>
-              <dt>Org</dt>
-              <dd>{achievement.org}</dd>
+            <div className="dx-paper">
+              <h2>{achievement.name}</h2>
+              <dl className="dx-facts">
+                <div>
+                  <dt>Org</dt>
+                  <dd>{achievement.org}</dd>
+                </div>
+                <div>
+                  <dt>When</dt>
+                  <dd>{achievement.period}</dd>
+                </div>
+              </dl>
+              {achievement.highlight && <p className="dx-modal-hl">★ {achievement.highlight}</p>}
+              <p className="dx-modal-text">{achievement.detail}</p>
             </div>
-            <div>
-              <dt>When</dt>
-              <dd>{achievement.period}</dd>
-            </div>
-          </dl>
+          </motion.div>
+        </div>
 
-          {achievement.highlight && <p className="dx-modal-hl">★ {achievement.highlight}</p>}
-          <p className="dx-modal-text">{achievement.detail}</p>
-        </motion.div>
-
-        {list.length > 1 && pos >= 0 && (
-          <nav className="dx-modal-nav" aria-label="Browse entries">
-            <button type="button" onClick={() => prev && onNavigate(prev)} disabled={!prev} aria-label={prev ? `Previous: ${prev.name}` : "Previous"}>
-              <ChevronLeft size={14} aria-hidden="true" />
-              <span aria-hidden="true">Prev</span>
-            </button>
-            <span className="dx-modal-pos" aria-live="polite">
-              {String(pos + 1).padStart(3, "0")} <i>/</i> {String(list.length).padStart(3, "0")}
-            </span>
-            <button type="button" onClick={() => next && onNavigate(next)} disabled={!next} aria-label={next ? `Next: ${next.name}` : "Next"}>
-              <span aria-hidden="true">Next</span>
-              <ChevronRight size={14} aria-hidden="true" />
-            </button>
-          </nav>
-        )}
+        <nav className="dx-lcd" aria-label="Browse entries">
+          <span className="dx-lcd-cursor" aria-hidden="true">
+            ▶
+          </span>
+          {list.length > 1 && pos >= 0 ? (
+            <>
+              <button type="button" onClick={() => prev && onNavigate(prev)} disabled={!prev} aria-label={prev ? `Previous: ${prev.name}` : "Previous"}>
+                <ChevronLeft size={12} aria-hidden="true" />
+                <span aria-hidden="true">Prev</span>
+              </button>
+              <span className="dx-modal-pos" aria-live="polite">
+                {String(pos + 1).padStart(3, "0")}/{String(list.length).padStart(3, "0")}
+              </span>
+              <button type="button" onClick={() => next && onNavigate(next)} disabled={!next} aria-label={next ? `Next: ${next.name}` : "Next"}>
+                <span aria-hidden="true">Next</span>
+                <ChevronRight size={12} aria-hidden="true" />
+              </button>
+            </>
+          ) : (
+            <span className="dx-modal-pos">Entry registered</span>
+          )}
+        </nav>
       </motion.div>
     </motion.div>
   );
@@ -482,6 +498,9 @@ export default function PokedexPage() {
               startDelay={250}
             />
             <span className="rm-caret" aria-hidden="true" />
+            <span className="dx-next" aria-hidden="true">
+              ▼
+            </span>
           </span>
         </p>
 
@@ -509,14 +528,12 @@ export default function PokedexPage() {
             <p className="dx-spread-label">
               {"// "}TYPES <span>{TYPE_SPREAD.length} KINDS ACROSS {total} ENTRIES</span>
             </p>
-            <div className="dx-spread-bar" aria-hidden="true">
-              {TYPE_SPREAD.map(([t, n], i) => (
-                <i
-                  key={t}
-                  style={{ ["--t" as string]: tint(t), flexGrow: n, ["--d" as string]: `${i * 70}ms` }}
-                  title={`${t}: ${n}`}
-                />
-              ))}
+            <div className="dx-spread-bar" aria-hidden="true" style={{ ["--n" as string]: TYPE_TOTAL }}>
+              {TYPE_SPREAD.flatMap(([t, n], ti) =>
+                Array.from({ length: n }, (_, k) => (
+                  <i key={`${t}-${k}`} style={{ ["--t" as string]: tint(t), ["--d" as string]: `${ti * 60 + k * 12}ms` }} />
+                )),
+              )}
             </div>
             <ul className="dx-spread-key">
               {TYPE_SPREAD.map(([t, n]) => (
@@ -547,6 +564,9 @@ export default function PokedexPage() {
             }}
           >
             <BookOpen size={16} aria-hidden="true" />
+            <span className="dx-cursor" aria-hidden="true">
+              ▶
+            </span>
             <span className="dx-tab-label">Pokédex</span>
             <span className="dx-tab-meta">
               {seenCount}/{total} seen
@@ -565,6 +585,9 @@ export default function PokedexPage() {
             }}
           >
             <Radio size={16} aria-hidden="true" />
+            <span className="dx-cursor" aria-hidden="true">
+              ▶
+            </span>
             <span className="dx-tab-label">Now</span>
             <span className="dx-tab-meta dx-tab-live">
               <i aria-hidden="true" /> Live
@@ -603,7 +626,7 @@ export default function PokedexPage() {
                   className="dx-cells"
                 >
                   {achievements.map((a) => (
-                    <i key={a.id} data-on={seenIds.has(a.id) || undefined} />
+                    <i key={a.id} data-on={seenIds.has(a.id) || undefined} style={{ ["--t" as string]: tint(a.types[0]) }} />
                   ))}
                 </div>
               </div>
@@ -617,6 +640,9 @@ export default function PokedexPage() {
                   onClick={() => setFilter(cat.id)}
                   aria-pressed={filter === cat.id}
                 >
+                  <b className="dx-cursor" aria-hidden="true">
+                    ▶
+                  </b>
                   {cat.label} <span>{categoryCounts[cat.id] ?? 0}</span>
                 </button>
               ))}
@@ -678,7 +704,7 @@ export default function PokedexPage() {
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.4, delay: 0.08 + i * 0.08, ease: "easeOut" }}
                   >
-                    <p className="dx-no">FOCUS {String(i + 1).padStart(2, "0")}</p>
+                    <p className="dx-no dx-px">FOCUS {String(i + 1).padStart(2, "0")}</p>
                     <span className="dx-icon" aria-hidden="true">
                       <Icon size={22} />
                     </span>
