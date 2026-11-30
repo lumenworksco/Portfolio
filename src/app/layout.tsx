@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Analytics } from "@vercel/analytics/next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Inter, JetBrains_Mono, Permanent_Marker, Press_Start_2P, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 // Every page's styles load once, here: they are small, and it keeps Next.js from
@@ -103,8 +104,14 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <body className={`${inter.variable} ${pressStart2P.variable} ${display.variable} ${mono.variable} ${marker.variable} antialiased`}>
         {children}
-        {/* Vercel Web Analytics: cookieless page views, on builds made by Vercel only */}
-        {process.env.NEXT_PUBLIC_ON_VERCEL && <Analytics />}
+        {/* Vercel Web Analytics (cookieless page views) and Speed Insights (real visitors'
+            loading times), on builds made by Vercel only: their scripts only exist there. */}
+        {process.env.NEXT_PUBLIC_ON_VERCEL && (
+          <>
+            <Analytics />
+            <SpeedInsights />
+          </>
+        )}
       </body>
     </html>
   );
