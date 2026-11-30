@@ -158,8 +158,6 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.06),
     0 40px 90px -30px rgba(0, 0, 0, 0.9),
     0 0 140px -40px rgba(43, 227, 138, 0.35);
-  /* quick-terminal-position = top, quick-terminal-animation-duration = 0.15 */
-  animation: gx-drop 0.15s ease-out both;
   transition:
     width 0.25s ease,
     height 0.25s ease,
@@ -167,12 +165,17 @@
     border-radius 0.25s ease;
 }
 
-/* from 0.01, not 0: Chrome never counts text first painted at opacity 0 as the page's main content,
-   so a fade from 0 would hide the whole boot screen from Largest Contentful Paint */
+/* quick-terminal-position = top, quick-terminal-animation-duration = 0.15.
+   Only when it opens from another page: on a direct load the window is already there in the HTML,
+   and a browser holds the first frame (nearly transparent) until the page has loaded. */
+.gx[data-drop] .gx-win {
+  animation: gx-drop 0.15s ease-out both;
+}
+
 @keyframes gx-drop {
   from {
     transform: translateY(-28px);
-    opacity: 0.01;
+    opacity: 0;
   }
 }
 
@@ -972,7 +975,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .gx-win,
+  .gx[data-drop] .gx-win,
   .gx[data-leaving] .gx-win,
   .gx-desk-orb,
   .gx-pal {
