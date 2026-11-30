@@ -16,6 +16,7 @@
 
   --display: var(--font-display), "Helvetica Neue", Arial, sans-serif;
   --mono: var(--font-mono), ui-monospace, Menlo, monospace;
+  --pixel: var(--font-pixel), var(--font-mono), monospace;
   --marker: var(--font-marker), "Comic Sans MS", cursive;
 
   position: relative;
@@ -1828,6 +1829,78 @@
   color: #6c6a73;
 }
 
+.sw-loader-text b {
+  display: inline-block;
+  min-width: 3ch;
+  text-align: right;
+  font-weight: 400;
+  color: #f3f1ee;
+}
+
+/* The intro's scan: a line passes down the screen and outlines each box on the first
+   screen exactly where the writers will fill it. Boxes the agents draw get a frame,
+   text they type gets a solid bar. */
+.sw-wire {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  transition: opacity 0.5s ease;
+}
+
+.sw-loader[data-out] .sw-wire {
+  opacity: 0;
+}
+
+.sw-wire i {
+  position: absolute;
+  opacity: 0;
+  animation: sw-wire-in 0.7s ease-out forwards;
+}
+
+.sw-wire i[data-k="draw"] {
+  border: 1px solid rgba(43, 227, 138, 0.3);
+}
+
+.sw-wire i[data-k="type"] {
+  background: rgba(243, 241, 238, 0.055);
+  border-radius: 2px;
+}
+
+@keyframes sw-wire-in {
+  0% {
+    opacity: 0;
+    box-shadow: 0 0 0 1px rgba(43, 227, 138, 0.9), 0 0 18px rgba(43, 227, 138, 0.5);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    box-shadow: 0 0 0 0 rgba(43, 227, 138, 0);
+  }
+}
+
+.sw-scanline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 120px;
+  margin-top: -120px;
+  background: linear-gradient(180deg, rgba(43, 227, 138, 0) 0%, rgba(43, 227, 138, 0.08) 85%, rgba(43, 227, 138, 0.18) 100%);
+  border-bottom: 1px solid rgba(43, 227, 138, 0.85);
+  box-shadow: 0 1px 14px rgba(43, 227, 138, 0.55);
+  animation: sw-sweep var(--sweep, 1700ms) cubic-bezier(0.45, 0, 0.55, 1) 0.2s forwards;
+}
+
+@keyframes sw-sweep {
+  to {
+    transform: translateY(calc(100vh + 120px));
+    opacity: 0.2;
+  }
+}
+
 .sw-caret {
   position: absolute;
   left: 0;
@@ -1858,6 +1931,59 @@
 }
 
 /* ---------------- responsive ---------------- */
+
+/* Laptop-height screens: the whole hero, stats included, fits above the agent toolbar.
+   The giant word scales with the height too, the pitch wraps in three lines, and the
+   left column's rhythm tightens. */
+@media (min-width: 761px) and (max-height: 1000px) {
+  .hp-hero {
+    padding-top: 82px;
+  }
+
+  .hp-giant {
+    font-size: clamp(88px, min(17.5vw, 25vh), 270px);
+  }
+
+  .hp-hello {
+    margin-top: 14px !important;
+  }
+
+  .hp-name {
+    font-size: clamp(54px, min(7vw, 10.5vh), 104px);
+  }
+
+  .hp-role {
+    margin-top: 16px !important;
+  }
+
+  .hp-pitch {
+    margin-top: 12px !important;
+    max-width: 44ch;
+    font-size: clamp(16px, min(1.35vw, 2.2vh), 20px);
+  }
+
+  .hp-ctas {
+    margin-top: 18px;
+  }
+
+  .hp-quick {
+    margin-top: 12px;
+  }
+
+  .hp-stats {
+    margin-top: 18px !important;
+    padding-top: 14px;
+  }
+
+  .hp-stats dt {
+    max-width: 24ch;
+  }
+
+  .hp-portrait,
+  .hp-now {
+    margin-top: 18px !important;
+  }
+}
 
 @media (max-width: 1100px) {
   .hp-explore {
@@ -2001,13 +2127,7 @@
     font-size: 7.5px;
   }
 
-  @container (max-width: 400px) {
   .hp-core-hint {
-    display: none;
-  }
-}
-
-.hp-core-hint {
     display: none;
   }
 
@@ -2024,6 +2144,116 @@
   .sw-bar .sw-avatars,
   .sw-bar .sw-status {
     display: none;
+  }
+}
+
+/* Touch screens: every control at least 40px tall, the size a thumb hits without aiming. */
+@media (pointer: coarse) {
+  .hp-nav-mark,
+  .hp-nav-menu {
+    min-width: 40px;
+    min-height: 40px;
+  }
+
+  .hp-nav-name,
+  .hp-nav-dex,
+  .hp-nav-cta {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+  }
+
+  .hp-btn,
+  .hp-quick a,
+  .hp-tabs button,
+  .hp-filters button,
+  .hp-flag-link {
+    min-height: 40px;
+  }
+
+  .hp-flag-link {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .hp-email {
+    display: inline-block;
+    padding: 9px 0 7px;
+  }
+
+  .hp-contact-links {
+    gap: 0 26px;
+  }
+
+  .hp-contact-links a,
+  .hp-foot a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+  }
+
+  .hp-foot nav {
+    gap: 0 20px;
+  }
+
+  .sw-bar button {
+    min-height: 40px;
+  }
+
+  .sw-bar .sw-icon {
+    min-width: 40px;
+    justify-content: center;
+  }
+}
+
+/* Phones: tighter rhythm between sections, readable labels, and the agents' toolbar
+   tucks away while reading down the page and comes back when scrolling up. */
+@media (max-width: 760px) {
+  .hp-sec {
+    padding-top: 76px;
+  }
+
+  .hp-marker {
+    margin-bottom: 28px !important;
+  }
+
+  .hp-foot {
+    margin-top: 64px;
+    padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .hp-chip-red,
+  .hp-path-live {
+    font-size: 11.5px;
+  }
+
+  /* The matrix is a long single column here: compact cells keep it scannable. */
+  .hp-grid li > a,
+  .hp-grid li > div {
+    padding: 16px 18px 15px;
+  }
+
+  .hp-grid h3 {
+    margin-top: 10px;
+    font-size: 18px;
+  }
+
+  .hp-cell-arrow {
+    top: 46px;
+    right: 16px;
+  }
+
+  .sw-bar {
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    transition:
+      transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.25s;
+  }
+
+  .sw-bar[data-tuck] {
+    transform: translateY(calc(100% + 28px));
+    opacity: 0;
+    pointer-events: none;
   }
 }
 
@@ -2049,7 +2279,9 @@
   border-color: rgba(255, 181, 71, 0.45);
 }
 
-/* ---------------- Chapters overlay (opened from the agent core) ---------------- */
+/* ---------------- Chapters overlay (opened from the agent core) ----------------
+   The home page's language (near-black, signal green, mono labels, Space Grotesk),
+   with each chapter's own colours kept for the orb and the slow aurora behind it. */
 
 .life-stage {
   position: fixed;
@@ -2057,58 +2289,262 @@
   z-index: 200;
   overflow: hidden;
   overscroll-behavior: contain;
-  background: radial-gradient(ellipse 85% 75% at 50% 46%, #151b3d 0%, #0b0e22 52%, #05060f 100%);
-  font-family: var(--font-inter), system-ui, sans-serif;
+  background:
+    radial-gradient(ellipse 60% 70% at 29% 50%, color-mix(in srgb, var(--c1) 14%, transparent), transparent 70%),
+    var(--bg);
+  color: var(--text);
+  font-family: var(--display);
 }
-.life-aurora { position: absolute; width: 70vmax; height: 70vmax; border-radius: 50%; pointer-events: none; will-change: transform; opacity: 0.3;
+
+/* The home page's faint grid. */
+.life-stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.028) 1px, transparent 1px) 0 0 / 88px 88px,
+    linear-gradient(90deg, rgba(255, 255, 255, 0.028) 1px, transparent 1px) 0 0 / 88px 88px;
+  -webkit-mask-image: radial-gradient(ellipse 80% 80% at 40% 50%, #000, transparent);
+  mask-image: radial-gradient(ellipse 80% 80% at 40% 50%, #000, transparent);
+}
+
+.life-aurora { position: absolute; width: 70vmax; height: 70vmax; border-radius: 50%; pointer-events: none; will-change: transform; opacity: 0.2;
   -webkit-mask-image: radial-gradient(closest-side, #000, transparent); mask-image: radial-gradient(closest-side, #000, transparent);
   transition: background-color 1.6s ease; }
 .life-aurora-a { left: -18vmax; top: -22vmax; background-color: var(--c1); animation: life-drift-a 38s ease-in-out infinite alternate; }
-.life-aurora-b { right: -24vmax; bottom: -30vmax; background-color: var(--c2); opacity: 0.26; animation: life-drift-b 46s ease-in-out infinite alternate; }
-.life-aurora-c { left: 30vw; bottom: -38vmax; width: 60vmax; height: 60vmax; background-color: var(--c3); opacity: 0.15; animation: life-drift-a 52s ease-in-out infinite alternate-reverse; }
+.life-aurora-b { right: -24vmax; bottom: -30vmax; background-color: var(--c2); opacity: 0.14; animation: life-drift-b 46s ease-in-out infinite alternate; }
+.life-aurora-c { left: 30vw; bottom: -38vmax; width: 60vmax; height: 60vmax; background-color: var(--c3); opacity: 0.1; animation: life-drift-a 52s ease-in-out infinite alternate-reverse; }
 @keyframes life-drift-a { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(9vmax, 6vmax, 0) scale(1.12); } }
 @keyframes life-drift-b { from { transform: translate3d(0, 0, 0) scale(1.05); } to { transform: translate3d(-8vmax, -7vmax, 0) scale(0.95); } }
-.life-grain { position: absolute; inset: 0; pointer-events: none; opacity: 0.085; mix-blend-mode: overlay; }
+.life-grain { position: absolute; inset: 0; pointer-events: none; opacity: 0.07; mix-blend-mode: overlay; }
 
-.life-orb-wrap { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; transform: translate(-21vw, 0) scale(0.62); }
-.life-orb { position: relative; width: min(96vmin, 900px); height: min(96vmin, 900px); }
+.life-tag {
+  position: absolute;
+  z-index: 6;
+  top: 26px;
+  left: clamp(20px, 4vw, 56px);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--text);
+}
+
+.life-tag i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 10px var(--accent);
+}
+
+.life-tag span {
+  font-weight: 400;
+  color: var(--faint);
+  text-transform: uppercase;
+}
+
+.life-orb-wrap { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; transform: translate(-21vw, 0) scale(0.56); }
+.life-orb { position: relative; width: min(96vmin, 900px); height: min(96vmin, 900px); will-change: transform; }
 .life-orb-hit { position: absolute; left: 50%; top: 50%; width: 54%; height: 54%; transform: translate(-50%, -50%); border-radius: 50%; background: transparent; border: 0; cursor: pointer; pointer-events: auto; -webkit-tap-highlight-color: transparent; }
-.life-orb-hit:focus-visible { outline: 2px solid rgba(199, 210, 254, 0.8); outline-offset: 8px; }
+.life-orb-hit:focus-visible { outline: 3px solid var(--accent); outline-offset: 8px; }
 
-.life-close { position: absolute; z-index: 6; top: 22px; right: 24px; display: inline-flex; align-items: center; gap: 6px; padding: 8px 10px; font-family: inherit; font-size: 11px; letter-spacing: 0.24em; text-transform: uppercase; color: rgba(199, 210, 254, 0.7); background: none; border: 0; cursor: pointer; transition: color 0.2s ease; }
-.life-close:hover, .life-close:focus-visible { color: rgba(238, 242, 255, 0.95); }
-.life-close:focus-visible { outline: 2px solid #a5b4fc; outline-offset: 2px; border-radius: 6px; }
+.life-hint {
+  position: absolute;
+  z-index: 3;
+  left: 29vw;
+  top: calc(50% + min(96vmin, 900px) * 0.56 * 0.42 + 8px);
+  transform: translateX(-50%);
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--faint);
+  white-space: nowrap;
+  pointer-events: none;
+}
 
-.life-panel { position: absolute; z-index: 4; right: max(4vw, 24px); top: 0; bottom: 0; width: min(540px, 42vw); display: flex; flex-direction: column; justify-content: center; pointer-events: none; color: #e0e7ff; outline: none; }
-.life-scroll { max-height: 76vh; overflow-y: auto; overscroll-behavior: contain; padding: 4px 6px 4px 2px; pointer-events: auto; scrollbar-width: thin; scrollbar-color: rgba(165, 180, 252, 0.3) transparent; }
-.life-kicker { font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase; color: rgba(199, 210, 254, 0.6); margin: 0 0 10px; }
-.life-title { font-size: clamp(30px, 3.6vw, 50px); font-weight: 600; letter-spacing: -0.02em; line-height: 1.05; color: #f5f7ff; margin: 0 0 12px; }
-.life-blurb { font-size: 15px; line-height: 1.6; color: rgba(224, 231, 255, 0.68); margin: 0 0 22px; max-width: 46ch; }
+.life-stage kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  padding: 1px 5px;
+  border: 1px solid var(--line-2);
+  border-radius: 4px;
+  background: var(--panel);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0;
+  color: var(--dim);
+}
+
+.life-close {
+  position: absolute;
+  z-index: 6;
+  top: 18px;
+  right: clamp(16px, 3vw, 40px);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px 7px 10px;
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  background: rgba(13, 16, 14, 0.7);
+  backdrop-filter: blur(10px);
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+.life-close:hover { border-color: var(--accent); color: var(--accent); }
+.life-close:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+.life-panel { position: absolute; z-index: 4; right: max(4vw, 24px); top: 0; bottom: 0; width: min(560px, 42vw); display: flex; flex-direction: column; justify-content: center; pointer-events: none; outline: none; }
+.life-scroll { max-height: 76vh; overflow-y: auto; overscroll-behavior: contain; padding: 4px 8px 4px 2px; pointer-events: auto; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
+.life-kicker { font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); margin: 0 0 12px; }
+.life-title { font-family: var(--display); font-size: clamp(34px, 4vw, 58px); font-weight: 700; letter-spacing: -0.035em; line-height: 1; color: #fff; margin: 0 0 14px; }
+.life-blurb { font-size: 16px; line-height: 1.55; color: var(--dim); margin: 0 0 24px; max-width: 46ch; }
 .life-items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-.life-card { padding: 15px 18px 14px; border-radius: 16px; border: 1px solid rgba(199, 210, 254, 0.14); background: rgba(255, 255, 255, 0.045); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); transition: border-color 0.25s ease, background 0.25s ease; }
-.life-card:hover { border-color: rgba(199, 210, 254, 0.3); background: rgba(255, 255, 255, 0.07); }
-.life-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; margin-bottom: 6px; flex-wrap: wrap; }
-.life-card h3 { margin: 0; font-size: 15px; font-weight: 600; color: #f1f4ff; }
-.life-card-head span { font-size: 11px; letter-spacing: 0.08em; color: rgba(165, 180, 252, 0.75); white-space: nowrap; }
-.life-card p { margin: 0; font-size: 13.5px; line-height: 1.6; color: rgba(224, 231, 255, 0.7); }
-.life-link { display: inline-flex; align-items: center; gap: 4px; margin-top: 10px; font-size: 12px; letter-spacing: 0.04em; color: #c7d2fe; text-decoration: none; border-bottom: 1px solid rgba(199, 210, 254, 0.3); padding-bottom: 1px; transition: color 0.2s ease, border-color 0.2s ease; }
-.life-link:hover, .life-link:focus-visible { color: #fff; border-color: #fff; outline: none; }
+.life-card { position: relative; padding: 15px 18px 15px; border-radius: 6px; border: 1px solid var(--line); background: linear-gradient(180deg, rgba(18, 22, 19, 0.82), rgba(13, 16, 14, 0.82)); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); transition: border-color 0.25s ease; }
+.life-card::before { content: ""; position: absolute; left: -1px; top: 14px; bottom: 14px; width: 2px; background: var(--accent); opacity: 0; transition: opacity 0.25s ease; }
+.life-card:hover { border-color: var(--line-2); }
+.life-card:hover::before { opacity: 1; }
+.life-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px 14px; margin-bottom: 6px; flex-wrap: wrap; }
+.life-card h3 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -0.01em; color: var(--text); }
+.life-card-head span { font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint); white-space: nowrap; }
+.life-card p { margin: 0; font-size: 14px; line-height: 1.55; color: var(--dim); }
+.life-link { display: inline-flex; align-items: center; gap: 5px; margin-top: 11px; font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); text-decoration: none; transition: color 0.2s ease; }
+.life-link:hover { color: #5ff0a9; }
+.life-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 3px; }
 
-.life-nav { position: absolute; z-index: 5; left: 0; right: 0; bottom: 22px; display: flex; justify-content: center; gap: 6px; padding: 0 16px; overflow-x: auto; scrollbar-width: none; }
+.life-nav { position: absolute; z-index: 5; left: 0; right: 0; bottom: 20px; display: flex; justify-content: center; gap: 6px; padding: 0 16px; overflow-x: auto; scrollbar-width: none; }
 .life-nav::-webkit-scrollbar { display: none; }
-.life-nav-btn { flex: none; font-family: inherit; font-size: 11.5px; letter-spacing: 0.06em; padding: 8px 14px; border-radius: 999px; border: 1px solid rgba(199, 210, 254, 0.16); background: rgba(8, 12, 28, 0.5); color: rgba(199, 210, 254, 0.62); cursor: pointer; backdrop-filter: blur(8px); transition: color 0.25s ease, border-color 0.25s ease, background 0.25s ease; }
-.life-nav-btn:hover { color: #fff; border-color: rgba(199, 210, 254, 0.4); }
-.life-nav-btn[aria-current="true"] { color: #0b0e22; background: rgba(224, 231, 255, 0.92); border-color: transparent; }
-.life-nav-btn:focus-visible { outline: 2px solid #a5b4fc; outline-offset: 3px; }
+.life-nav-btn { flex: none; font-family: var(--mono); font-size: 11.5px; font-weight: 700; padding: 8px 12px; border-radius: 5px; border: 1px solid var(--line-2); background: rgba(7, 9, 8, 0.72); color: var(--dim); cursor: pointer; backdrop-filter: blur(8px); transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease; }
+.life-nav-btn:hover { color: var(--text); border-color: var(--faint); }
+.life-nav-btn[aria-current="true"] { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); }
+.life-nav-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
 @media (max-width: 899px) {
-  .life-orb-wrap { transform: translate(0, -29vh) scale(0.44); }
-  .life-panel { left: 20px; right: 20px; width: auto; top: 34vh; bottom: 70px; justify-content: flex-start; }
+  .life-stage {
+    background:
+      radial-gradient(ellipse 90% 45% at 50% 20%, color-mix(in srgb, var(--c1) 16%, transparent), transparent 70%),
+      var(--bg);
+  }
+  .life-orb-wrap { transform: translate(0, -29vh) scale(0.5); }
+  .life-hint { display: none; }
+  .life-panel { left: 20px; right: 20px; width: auto; top: 35vh; bottom: 70px; justify-content: flex-start; }
   .life-scroll { max-height: 100%; }
-  .life-title { font-size: 30px; }
+  .life-title { font-size: 34px; }
   .life-nav { justify-content: flex-start; }
+}
+
+@media (max-width: 520px) {
+  .life-orb-wrap { transform: translate(0, -30vh) scale(0.62); }
+  .life-close kbd { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .life-aurora { animation: none; }
+}
+
+/* ---------------- pixel labels ----------------
+   Short uppercase labels (kickers, markers, buttons, status, tabs) use the retro
+   pixel face, as on the rooms. Sentences, numbers, the agents' own tags and the
+   typed lines stay in mono. Press Start 2P is about a third wider than the mono,
+   so sizes drop accordingly and only its regular weight is used. */
+.hp-role,
+.hp-btn,
+.hp-now-head,
+.hp-now-meta,
+.hp-marker,
+.hp-eyebrow,
+.hp-chip-red,
+.hp-flag-link,
+.hp-layer-kicker,
+.hp-path-when,
+.hp-path-live,
+.hp-cell-meta,
+.hp-core-top,
+.hp-core-cap,
+.hp-core-hint,
+.hp-guide-go,
+.hp-filters button,
+.hp-tabs button,
+.hp-quick a {
+  font-family: var(--pixel);
+  font-weight: 400;
+  text-transform: uppercase;
+  line-height: 1.6;
+}
+
+.hp-marker,
+.hp-path-when {
+  font-size: 10px;
+  letter-spacing: 0.02em;
+}
+
+.hp-role,
+.hp-btn,
+.hp-flag-link,
+.hp-filters button,
+.hp-tabs button,
+.hp-quick a {
+  font-size: 9px;
+  letter-spacing: 0.06em;
+}
+
+.hp-now-head,
+.hp-now-meta,
+.hp-eyebrow,
+.hp-chip-red,
+.hp-layer-kicker,
+.hp-path-live,
+.hp-cell-meta,
+.hp-core-cap,
+.hp-guide-go {
+  font-size: 9px;
+  letter-spacing: 0.08em;
+}
+
+.hp-core-top,
+.hp-core-hint {
+  font-size: 8px;
+  letter-spacing: 0.08em;
+}
+
+.hp-chip-red,
+.hp-flag-link,
+.hp-btn {
+  white-space: nowrap;
+}
+
+.hp-flag-head {
+  flex-wrap: wrap;
+  row-gap: 10px;
+}
+
+@media (max-width: 760px) {
+  .hp-marker {
+    font-size: 9px;
+  }
+
+  /* Both hero buttons on one line, even at 360px. */
+  .hp-btn {
+    padding-left: 11px;
+    padding-right: 11px;
+  }
+
+  .hp-ctas {
+    gap: 8px;
+  }
 }

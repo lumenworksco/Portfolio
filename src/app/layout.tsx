@@ -1,4 +1,6 @@
 import type { Metadata, Viewport } from "next";
+import { Analytics } from "@vercel/analytics/next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Inter, JetBrains_Mono, Permanent_Marker, Press_Start_2P, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 // Every page's styles load once, here: they are small, and it keeps Next.js from
@@ -83,6 +85,9 @@ export const metadata: Metadata = {
     images: ["/og.jpg"],
   },
   robots: { index: true, follow: true },
+  // Each page names its own address as the original, so copies (with or without the
+  // trailing slash, or on a preview URL) count as the same page.
+  alternates: { canonical: "./" },
   // Send the full address (not just the origin) to the sites it links to, so their back button can return here.
   referrer: "no-referrer-when-downgrade",
 };
@@ -97,7 +102,17 @@ export default function RootLayout({
   // The home page's boot script sets data-hb on <html> before hydration.
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={`${inter.variable} ${pressStart2P.variable} ${display.variable} ${mono.variable} ${marker.variable} antialiased`}>{children}</body>
+      <body className={`${inter.variable} ${pressStart2P.variable} ${display.variable} ${mono.variable} ${marker.variable} antialiased`}>
+        {children}
+        {/* Vercel Web Analytics (cookieless page views) and Speed Insights (real visitors'
+            loading times), on builds made by Vercel only: their scripts only exist there. */}
+        {process.env.NEXT_PUBLIC_ON_VERCEL && (
+          <>
+            <Analytics />
+            <SpeedInsights />
+          </>
+        )}
+      </body>
     </html>
   );
 }

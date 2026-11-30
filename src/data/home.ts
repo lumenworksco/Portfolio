@@ -127,7 +127,7 @@ export const FLAGSHIPS: Flagship[] = [
       { tab: "L3: Privacy", title: "Privacy by design", text: "No individual surveillance, GDPR-conscious data handling, data stays on the phone.", chips: ["GDPR"] },
       { tab: "L4: App", title: "Native iOS rebuild", text: "Being rebuilt as a native SwiftUI app.", chips: ["SwiftUI"] },
     ],
-    link: { label: "Visit cc.braunf.com", href: "https://cc.braunf.com" },
+    link: { label: "Visit calmcampus.app", href: "https://calmcampus.app" },
   },
   {
     id: "mabushi",
@@ -170,7 +170,7 @@ export const MATRIX: { cat: MatrixCat; kicker: string; title: string; text: stri
   { cat: "AI & data", kicker: "Trading", title: "Velox", text: "Algorithmic trading system with a four-model ML ensemble.", chips: ["Python", "ML", "Docker"], href: "https://github.com/lumenworksco/-Velox" },
   { cat: "AI & data", kicker: "Dataset tooling", title: "Project Silkworm", text: "A pipeline for building preference datasets.", chips: ["LLMs", "Data"], href: "https://github.com/lumenworksco/-Project-Silkworm" },
   { cat: "AI & data", kicker: "Credentials", title: "25 DataCamp credentials", text: "5 certifications, including Data Engineer and Data Scientist, and 20 courses.", chips: ["PyTorch", "LangChain", "NLP"], year: "2025–26", href: "https://data.braunf.com" },
-  { cat: "Products", kicker: "Venture", title: "CalmCampus", text: "Privacy-first wellbeing companion for students.", chips: ["SwiftUI", "On-device"], year: "2026", href: "https://cc.braunf.com" },
+  { cat: "Products", kicker: "Venture", title: "CalmCampus", text: "Privacy-first wellbeing companion for students.", chips: ["SwiftUI", "On-device"], year: "2026", href: "https://calmcampus.app" },
   { cat: "Products", kicker: "Language", title: "Nihongo", text: "Offline Japanese learning app.", chips: ["Offline"], href: "https://nihongo.braunf.com" },
   { cat: "Products", kicker: "Game", title: "Go no Michi", text: "Go app with a Japanese interface and its own AI opponent.", chips: ["Game AI"], href: "https://go.braunf.com" },
   { cat: "Products", kicker: "macOS", title: "Tokn", text: "A macOS menu bar app.", chips: ["macOS"], href: "https://github.com/lumenworksco/-Tokn" },
@@ -201,7 +201,7 @@ export const CONTACT = {
 
 /** The same quick links as the old home page. */
 export const QUICK_LINKS = [
-  { label: "CalmCampus", href: "https://cc.braunf.com" },
+  { label: "CalmCampus", href: "https://calmcampus.app" },
   { label: "DataCamp", href: "https://data.braunf.com" },
   { label: "Nihongo", href: "https://nihongo.braunf.com" },
   { label: "Go", href: "https://go.braunf.com" },

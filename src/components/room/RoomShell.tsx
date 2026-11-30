@@ -32,7 +32,7 @@ export default function RoomShell({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
-      if (e.key === "`" && !e.ctrlKey && !e.metaKey && !e.altKey && tag !== "INPUT" && tag !== "TEXTAREA") router.push("/terminal");
+      if (e.key === "`" && !e.ctrlKey && !e.metaKey && !e.altKey && tag !== "INPUT" && tag !== "TEXTAREA") router.push("/terminal/");
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -83,7 +83,14 @@ export default function RoomShell({
           </a>
         </nav>
         <p>
-          © 2026 Florian Braùn. Press <kbd>`</kbd> for something hidden.
+          © 2026 Florian Braùn. <span className="rm-press">Press</span>
+          <span className="rm-tap">Tap</span>{" "}
+          {/* The key is also a link, since phones have no backtick key. */}
+          <Link href="/terminal/" className="rm-secret" aria-label="Open the hidden terminal">
+            <kbd className="rm-press">`</kbd>
+            <kbd className="rm-tap">&gt;_</kbd>
+          </Link>{" "}
+          for something hidden.
         </p>
       </footer>
     </div>

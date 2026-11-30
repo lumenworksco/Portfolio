@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import HomePage from "@/components/home/HomePage";
+import { personJsonLd } from "@/lib/siteSummary";
 
 export const metadata: Metadata = {
   title: { absolute: "Florian Braùn — Portfolio" },
@@ -12,5 +13,14 @@ export const viewport: Viewport = {
 };
 
 export default function Page() {
-  return <HomePage />;
+  return (
+    <>
+      {/* Who the site is about, for search engines and AI assistants. */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(personJsonLd()).replace(/</g, "\\u003c") }}
+      />
+      <HomePage />
+    </>
+  );
 }

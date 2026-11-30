@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Now",
+  title: "Now has moved",
   description: "Now lives inside the Pokédex at braunf.com/pokedex.",
   robots: { index: false, follow: true },
   alternates: { canonical: "https://braunf.com/pokedex/" },

@@ -93,8 +93,11 @@ export default function Ball({ className, palette = DEFAULT_PALETTE }: { classNa
     wrap.appendChild(canvas);
 
     const resize = () => {
-      const rect = wrap.getBoundingClientRect();
-      const size = Math.max(160, Math.floor(Math.min(rect.width, rect.height)));
+      // The wrapper's own layout size: a CSS transform on it or a parent (the chapters
+      // scale theirs) must not shrink the ball. The drawing buffer is capped so a large
+      // ball stays cheap on high-density screens.
+      const size = Math.max(1, Math.floor(Math.min(wrap.clientWidth, wrap.clientHeight)));
+      renderer.dpr = Math.min(window.devicePixelRatio || 1, 2, 1100 / size);
       renderer.setSize(size, size);
       program.uniforms.uRes.value = [canvas.width, canvas.height];
     };
