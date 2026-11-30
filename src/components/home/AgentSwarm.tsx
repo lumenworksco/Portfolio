@@ -5,7 +5,7 @@
 // scrolls into view, writer agents fly to it, select it, draw its box and type its text
 // with a caret under their cursor (see writer.ts). The other agents explore whatever is
 // on screen. Tour scrolls for you, Pause finishes the page at once, the orbit button
-// sends everyone back to the core, and clicking empty space gathers the swarm.
+// sends everyone back to the core.
 // Choreography only: no model runs. Positions are written to the DOM every frame, so
 // React re-renders only the toolbar, a few times a second.
 
@@ -87,7 +87,6 @@ export default function AgentSwarm() {
   const [touring, setTouring] = useState(false);
   const [stats, setStats] = useState({ done: 0, total: 0, writing: 0 });
   const [loaderGone, setLoaderGone] = useState(false);
-  const [ripples, setRipples] = useState<{ id: number; x: number; y: number }[]>([]);
   const [wires, setWires] = useState<Wire[]>([]);
   const scanCount = useRef<HTMLSpanElement>(null);
   const bar = useRef<HTMLDivElement>(null);
@@ -97,7 +96,6 @@ export default function AgentSwarm() {
   const boxes = useRef<(HTMLDivElement | null)[]>([]);
   const phaseRef = useRef<Phase>("scan");
   const pausedRef = useRef(false);
-  const summon = useRef<{ x: number; y: number; until: number } | null>(null);
   const units = useRef<HTMLElement[]>([]);
   const writing = useRef(true);
   /** Bumped by Rewrite: the writers drop what they knew and start over. */
@@ -130,6 +128,9 @@ export default function AgentSwarm() {
     (window as unknown as { __hbAlive?: boolean }).__hbAlive = true;
     const html = document.documentElement;
     const small = window.innerWidth < 720;
+    // The agent count depends on the viewport, which the server can't know; setting it
+    // here, before the first paint, is the point of this layout effect.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setCount(small ? 9 : 18);
     if (reduced) {
       html.dataset.hb = "done";
@@ -373,9 +374,6 @@ export default function AgentSwarm() {
           a.x += (tx - a.x) * 0.08;
           a.y += (ty - a.y) * 0.08;
         } else if (!pausedRef.current) {
-          const sm = summon.current;
-          if (sm && now > sm.until) summon.current = null;
-
           // Writers.
           if (i < writers && live && !a.job) a.job = nextJob(now);
           if (a.job) {
@@ -422,12 +420,8 @@ export default function AgentSwarm() {
           }
 
           if (!a.job) {
-            if (!sm && (!a.el || now > a.next || !a.el.isConnected)) explorePick(a, now);
-            if (sm) {
-              const ang = (i / agents.length) * Math.PI * 2 + t * 0.003;
-              tx = sm.x + Math.cos(ang) * (26 + (i % 3) * 12);
-              ty = sm.y + Math.sin(ang) * (26 + (i % 3) * 12);
-            } else if (a.el) {
+            if (!a.el || now > a.next || !a.el.isConnected) explorePick(a, now);
+            if (a.el) {
               const r = a.el.getBoundingClientRect();
               if (r.bottom < 40 || r.top > H() - 60) explorePick(a, now);
               tx = r.left + a.fx * r.width;
@@ -495,22 +489,6 @@ export default function AgentSwarm() {
       agents.forEach((a) => a.job && finish(a.job.el));
     };
   }, [count, reduced]);
-
-  // Click anywhere that isn't a control: the swarm gathers around the click for a moment.
-  useEffect(() => {
-    if (reduced) return;
-    let id = 0;
-    const onDown = (e: PointerEvent) => {
-      if (phaseRef.current !== "swarm" || pausedRef.current) return;
-      if ((e.target as HTMLElement).closest("a, button, input, [role=tab], [data-overlay]")) return;
-      summon.current = { x: e.clientX, y: e.clientY, until: performance.now() + 1600 };
-      const r = { id: id++, x: e.clientX, y: e.clientY };
-      setRipples((rs) => [...rs.slice(-3), r]);
-      window.setTimeout(() => setRipples((rs) => rs.filter((x) => x.id !== r.id)), 900);
-    };
-    window.addEventListener("pointerdown", onDown);
-    return () => window.removeEventListener("pointerdown", onDown);
-  }, [reduced]);
 
   // Tour: scroll slowly so the agents can write as they go. Any wheel, touch or key stops it.
   useEffect(() => {
@@ -642,9 +620,6 @@ export default function AgentSwarm() {
             <span className="sw-box-name" />
             <span className="sw-box-size" />
           </div>
-        ))}
-        {ripples.map((r) => (
-          <span key={r.id} className="sw-ripple" style={{ left: r.x, top: r.y }} />
         ))}
         {Array.from({ length: count }, (_, i) => (
           <div

@@ -1913,23 +1913,6 @@
   will-change: transform;
 }
 
-.sw-ripple {
-  position: absolute;
-  width: 14px;
-  height: 14px;
-  margin: -7px 0 0 -7px;
-  border-radius: 50%;
-  border: 2px solid #3d8bff;
-  animation: sw-ripple 0.9s ease-out forwards;
-}
-
-@keyframes sw-ripple {
-  to {
-    transform: scale(7);
-    opacity: 0;
-  }
-}
-
 /* ---------------- responsive ---------------- */
 
 /* Laptop-height screens: the whole hero, stats included, fits above the agent toolbar.
