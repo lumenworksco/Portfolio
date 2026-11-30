@@ -432,7 +432,30 @@
 }
 
 /* Touch screens: the menu, the music switch and the footer links at least 40px tall. */
+/* Footer: "Press `" with a keyboard, "Tap >_" on touch screens. */
+.rm-tap {
+  display: none;
+}
+
+.rm-foot .rm-secret {
+  color: inherit;
+  text-decoration: none;
+}
+
 @media (pointer: coarse) {
+  .rm-press {
+    display: none;
+  }
+
+  .rm-tap {
+    display: inline;
+  }
+
+  .rm-foot .rm-secret {
+    min-width: 40px;
+    vertical-align: middle;
+  }
+
   .rm-home {
     min-height: 40px;
     min-width: 40px;
