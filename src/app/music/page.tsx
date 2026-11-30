@@ -1,11 +1,9 @@
 "use client";
 
 import { useState, useRef, useEffect, useCallback, useMemo } from "react";
+import Link from "next/link";
 import { motion } from "framer-motion";
-import { Play, Pause, ChevronLeft, ChevronRight } from "lucide-react";
-import RoomShell from "@/components/room/RoomShell";
-import Giant from "@/components/room/Giant";
-import { TypewriterText } from "@/components/room/Typewriter";
+import { ArrowLeft, Play, Pause, ChevronLeft, ChevronRight } from "lucide-react";
 import { beats, TOTAL_SLOTS, type Beat } from "@/data/beats";
 
 // A homage to the Teenage Engineering PO-33 K.O!, the little sampler these loops were made on:
@@ -14,9 +12,7 @@ import { beats, TOTAL_SLOTS, type Beat } from "@/data/beats";
 
 const PIXEL = "var(--font-pixel), monospace";
 const SANS = "var(--font-inter), system-ui, sans-serif";
-// Printed accents on the light body need a deep green to stay readable; the LEDs glow in the site's green.
-const ACCENT = "#0b7f45";
-const LED = "#2be38a";
+const ORANGE = "#ff5a1f";
 const INK = "#232323";
 const LCD_BG = "#b8c3a8";
 const LCD_INK = "#1f2a17";
@@ -146,40 +142,21 @@ export default function BeatsPage() {
   const bumpVol = (d: number) => setVolume((v) => Math.min(1, Math.max(0, Math.round((v + d) * 100) / 100)));
 
   return (
-    <RoomShell room="beats" current="/music/">
+    <div className="po-root">
       <audio ref={audioRef} onEnded={handleEnded} preload="metadata" />
 
-      <main className="rm-main po-main">
-        <p className="rm-marker">
-          {"// "}ROOM_02 BEATS{" "}
-          <span>
-            LOOPS [{String(beats.length).padStart(2, "0")}/{TOTAL_SLOTS}] · MADE ON A PO-33 K.O.!
-          </span>
-        </p>
-        <Giant fit={3.2} label="Beats: loops made on a PO-33 K.O.!">
-          BEATS
-        </Giant>
-        <p className="rm-log">
-          <span className="rm-log-who">florian&gt;</span>
-          <span>
-            <TypewriterText
-              segments={[
-                { text: "Loops I made on a pocket-sized sampler. " },
-                { text: "Press a lit key to play one.", style: { color: "var(--text)", fontWeight: 700 } },
-              ]}
-              startDelay={250}
-            />
-            <span className="rm-caret" aria-hidden="true" />
-          </span>
-        </p>
+      <Link href="/pokedex" className="po-eject">
+        <ArrowLeft size={13} /> Eject
+      </Link>
 
-        <div className="po-stage">
       <motion.div
         className="po-body"
         initial={{ opacity: 0, y: 16, rotate: -0.6 }}
         animate={booted ? { opacity: 1, y: 0, rotate: 0 } : { opacity: 0, y: 16, rotate: -0.6 }}
         transition={{ duration: 0.5, ease: "easeOut" }}
       >
+        <h1 className="sr-only">Beats: loops made on a PO-33 K.O.!</h1>
+
         {/* Left: brand, LCD, printed buttons */}
         <div className="po-left">
           <div className="po-brand">
@@ -272,7 +249,7 @@ export default function BeatsPage() {
                 aria-label={beat ? `Play ${beat.title}` : `Empty slot ${slotNum}`}
                 aria-pressed={beat ? on : undefined}
               >
-                <span className="po-key-n" style={{ color: beat ? ACCENT : "rgba(35,35,35,0.35)" }}>
+                <span className="po-key-n" style={{ color: beat ? ORANGE : "rgba(35,35,35,0.35)" }}>
                   {slotNum}
                 </span>
                 {beat && <i className="po-key-led" data-lit={on && isPlaying} data-sel={on} />}
@@ -283,17 +260,15 @@ export default function BeatsPage() {
       </motion.div>
 
       <p className="po-foot">
-        <span>{">"}</span> {beats.length} loop{beats.length === 1 ? "" : "s"} recorded so far · slot{" "}
-        {selected.slot.toString().padStart(2, "0")} made{" "}
-        {new Date(selected.madeOn).toLocaleDateString("en-GB", { month: "short", day: "numeric", year: "numeric" })} · more loading soon
+        {beats.length} loop{beats.length === 1 ? "" : "s"} recorded so far · slot {selected.slot.toString().padStart(2, "0")} made{" "}
+        {new Date(selected.madeOn).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })} · more loading soon
       </p>
-        </div>
-      </main>
 
       <style>{`
-        .po-stage { position:relative; display:flex; flex-direction:column; align-items:center; gap:18px; margin-top:48px; font-family:${SANS}; }
-        .po-stage::before { content:""; position:absolute; left:50%; top:46%; width:min(1000px, 120%); height:70%; transform:translate(-50%,-50%); pointer-events:none;
-          background: radial-gradient(closest-side, rgba(43,227,138,0.16), transparent); filter: blur(10px); }
+        .po-root { position:relative; min-height:100svh; width:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px; padding:64px 16px 36px; overflow-x:hidden;
+          background: radial-gradient(ellipse 90% 70% at 50% 35%, #2b2b2c 0%, #171718 60%, #0d0d0e 100%); font-family:${SANS}; }
+        .po-eject { position:fixed; top:18px; left:18px; z-index:10; display:inline-flex; align-items:center; gap:6px; font:600 11px ${SANS}; letter-spacing:0.14em; text-transform:uppercase; color:rgba(255,255,255,0.6); text-decoration:none; transition:color .15s ease; }
+        .po-eject:hover { color:#fff; }
 
         .po-body { position:relative; width:min(920px, 100%); display:grid; grid-template-columns: minmax(0,1.15fr) minmax(0,1fr); gap:clamp(16px,3vw,34px); padding:clamp(16px,2.4vw,28px);
           border-radius:20px; background: linear-gradient(165deg, #e4e5e6 0%, #d3d5d7 45%, #c4c6c9 100%);
@@ -304,7 +279,7 @@ export default function BeatsPage() {
         .po-left { position:relative; display:flex; flex-direction:column; gap:14px; min-width:0; }
         .po-brand { display:flex; align-items:baseline; justify-content:space-between; gap:10px; flex-wrap:wrap; }
         .po-brand-name { font:800 17px ${SANS}; letter-spacing:-0.01em; color:${INK}; }
-        .po-brand-tag { font:600 9px ${SANS}; letter-spacing:0.12em; text-transform:uppercase; color:${ACCENT}; }
+        .po-brand-tag { font:600 9px ${SANS}; letter-spacing:0.12em; text-transform:uppercase; color:${ORANGE}; }
 
         .po-lcd { position:relative; padding:12px 14px 10px; border-radius:6px; background:${LCD_BG}; color:${LCD_INK}; font-family:${PIXEL};
           box-shadow: inset 0 3px 7px rgba(0,0,0,0.35), inset 0 0 0 2px #2a2a2a, 0 1px 0 rgba(255,255,255,0.6); }
@@ -325,13 +300,13 @@ export default function BeatsPage() {
           background: linear-gradient(180deg, #f1f2f3 0%, #dcdee0 100%); box-shadow: 0 3px 0 #9ea1a5, 0 4px 6px rgba(0,0,0,0.3), inset 0 1px 0 #fff; transition: transform .06s ease, box-shadow .06s ease; -webkit-tap-highlight-color: transparent; }
         .po-btn:hover { background: linear-gradient(180deg, #fff 0%, #e4e6e8 100%); }
         .po-btn:active { transform: translateY(3px); box-shadow: 0 0 0 #9ea1a5, 0 1px 2px rgba(0,0,0,0.3), inset 0 1px 0 #fff; }
-        .po-btn:focus-visible, .po-key:focus-visible { outline:2px solid ${LED}; outline-offset:3px; }
+        .po-btn:focus-visible, .po-key:focus-visible { outline:2px solid ${ORANGE}; outline-offset:3px; }
         .po-btn span { color:rgba(35,35,35,0.75); }
         .po-btn-wide { grid-column: span 1; }
-        .po-btn-wide svg { color:${ACCENT}; }
-        .po-sign { font:800 15px ${SANS}; line-height:1; color:${ACCENT} !important; }
+        .po-btn-wide svg { color:${ORANGE}; }
+        .po-sign { font:800 15px ${SANS}; line-height:1; color:${ORANGE} !important; }
         .po-led { display:block; width:7px; height:7px; border-radius:50%; background:#8b8e92; box-shadow: inset 0 1px 1px rgba(0,0,0,0.4); transition: background .15s ease, box-shadow .15s ease; }
-        .po-led[data-on="true"] { background:${LED}; box-shadow: 0 0 8px ${LED}, inset 0 0 0 1px rgba(255,255,255,0.4); }
+        .po-led[data-on="true"] { background:${ORANGE}; box-shadow: 0 0 8px ${ORANGE}, inset 0 0 0 1px rgba(255,255,255,0.4); }
 
         .po-grille { display:grid; grid-template-columns: repeat(12, 1fr); gap:5px; width:min(220px,70%); margin-top:2px; opacity:0.55; }
         .po-grille i { display:block; aspect-ratio:1; border-radius:50%; background:#6f7276; box-shadow: inset 0 1px 1px rgba(0,0,0,0.6), 0 1px 0 rgba(255,255,255,0.6); }
@@ -344,12 +319,11 @@ export default function BeatsPage() {
         .po-key[data-empty="true"] { cursor:default; background: linear-gradient(180deg, #d5d7d9, #c9cbce); box-shadow: 0 3px 0 #a6a9ad, inset 0 1px 0 rgba(255,255,255,0.5); }
         .po-key-n { font:800 clamp(14px,1.8vw,20px) ${SANS}; line-height:1; }
         .po-key-led { position:absolute; right:10px; bottom:10px; width:8px; height:8px; border-radius:50%; background:#a9acb0; box-shadow: inset 0 1px 1px rgba(0,0,0,0.35); transition: background .15s ease, box-shadow .15s ease; }
-        .po-key-led[data-sel="true"] { background:#8fd9b3; }
-        .po-key-led[data-lit="true"] { background:${LED}; box-shadow: 0 0 10px ${LED}; animation: po-blink 0.9s steps(2, jump-none) infinite; }
+        .po-key-led[data-sel="true"] { background:#d9a08c; }
+        .po-key-led[data-lit="true"] { background:${ORANGE}; box-shadow: 0 0 10px ${ORANGE}; animation: po-blink 0.9s steps(2, jump-none) infinite; }
         @keyframes po-blink { 0%,49% { opacity:1; } 50%,100% { opacity:0.45; } }
 
-        .po-foot { margin:6px 0 0; font:12px var(--mono); color:var(--faint); text-align:center; max-width:640px; }
-        .po-foot span { color:var(--accent); }
+        .po-foot { font:500 10px ${SANS}; letter-spacing:0.04em; color:rgba(255,255,255,0.45); text-align:center; max-width:560px; }
 
         @media (max-width: 760px) {
           .po-body { grid-template-columns: 1fr; }
@@ -357,6 +331,6 @@ export default function BeatsPage() {
         }
         @media (prefers-reduced-motion: reduce) { .po-key-led[data-lit="true"] { animation:none; } }
       `}</style>
-    </RoomShell>
+    </div>
   );
 }

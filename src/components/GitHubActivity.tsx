@@ -6,10 +6,10 @@ const USERNAME = "ipwnds";
 
 const LEVEL_COLORS = [
   "rgba(255,255,255,0.05)",
-  "rgba(43,227,138,0.22)",
-  "rgba(43,227,138,0.45)",
-  "rgba(43,227,138,0.7)",
-  "#2be38a",
+  "rgba(139,92,246,0.22)",
+  "rgba(139,92,246,0.45)",
+  "rgba(139,92,246,0.68)",
+  "#8b5cf6",
 ];
 
 interface Day {
@@ -146,7 +146,7 @@ export function GitHubActivity() {
       <div
         style={{
           fontSize: "11px",
-          fontFamily: "var(--font-mono), monospace",
+          fontFamily: "monospace",
           color: "rgba(255,255,255,0.18)",
         }}
       >
@@ -184,7 +184,7 @@ export function GitHubActivity() {
           rel="noopener noreferrer"
           style={{
             fontSize: "12px",
-            color: "#2be38a",
+            color: "#8b5cf6",
             textDecoration: "none",
             fontFamily: "ui-monospace, Menlo, monospace",
             opacity: 0.9,
@@ -228,9 +228,9 @@ export function GitHubActivity() {
               style={{
                 position: "absolute",
                 left: m.index * (CELL + GAP),
-                fontSize: "10px",
-                color: "rgba(255,255,255,0.4)",
-                fontFamily: "var(--font-mono), monospace",
+                fontSize: "9px",
+                color: "rgba(255,255,255,0.28)",
+                fontFamily: "var(--font-pixel), monospace",
                 whiteSpace: "nowrap",
                 letterSpacing: "0.05em",
               }}
@@ -265,7 +265,7 @@ export function GitHubActivity() {
                   onMouseEnter={(e) => {
                     if (day && day.level > 0)
                       (e.currentTarget as HTMLDivElement).style.background =
-                        "#6ff2b0";
+                        "#a78bfa";
                   }}
                   onMouseLeave={(e) => {
                     if (day)
@@ -284,9 +284,9 @@ export function GitHubActivity() {
         <div style={{ marginTop: "20px" }}>
           <p
             style={{
-              fontSize: "10px",
-              color: "rgba(255,255,255,0.4)",
-              fontFamily: "var(--font-mono), monospace",
+              fontSize: "9px",
+              color: "rgba(255,255,255,0.2)",
+              fontFamily: "var(--font-pixel), monospace",
               letterSpacing: "0.14em",
               marginBottom: "10px",
             }}
@@ -302,7 +302,7 @@ export function GitHubActivity() {
                 <span
                   style={{
                     fontSize: "10px",
-                    color: "rgba(43,227,138,0.85)",
+                    color: "rgba(139,92,246,0.8)",
                     fontFamily: "ui-monospace, Menlo, monospace",
                     flexShrink: 0,
                     maxWidth: "120px",

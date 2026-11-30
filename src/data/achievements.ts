@@ -74,13 +74,13 @@ export const achievements: Achievement[] = [
     id: "040",
     name: "University of Tsukuba",
     org: "Research Student, NLP Lab",
-    period: "From Oct 2027",
+    period: "Oct 2026 – Present",
     category: "education",
     types: ["WATER", "PSYCHIC"],
     icon: Languages,
-    description: "Incoming non-degree research student (研究生) in an NLP lab at the University of Tsukuba, Japan, from October 2027.",
+    description: "Non-degree research student (研究生) in an NLP lab at the University of Tsukuba, Japan.",
     detail:
-      "Non-degree research enrolment (研究生) in the NLP lab of Prof. Takehito Utsuro at the University of Tsukuba, admitted following the lab's mathematics and programming screening. Starts in October 2027, working on Japanese pragmatics and LLM evaluation ahead of entry to the Master of Engineering in Intelligent and Mechanical Interaction Systems in April 2028.",
+      "Non-degree research enrolment (研究生) in the NLP lab of Prof. Takehito Utsuro at the University of Tsukuba, admitted following the lab's mathematics and programming screening. Works on Japanese pragmatics and LLM evaluation ahead of entry to the Master of Engineering in Intelligent and Mechanical Interaction Systems in April 2028.",
     highlight: "Master's entry Apr 2028",
   },
   {
@@ -433,15 +433,15 @@ export const achievements: Achievement[] = [
   {
     id: "027",
     name: "Insignia",
-    org: "Head of Events",
-    period: "2024 – 2025",
+    org: "Social Media · Events · Logistics",
+    period: "Sep 2024 – Present",
     category: "role",
     types: ["NORMAL", "ELECTRIC"],
     icon: Megaphone,
-    description: "Helped run events for UCLL's international student association.",
+    description: "Three roles at UCLL's international student association: social media, events, and logistics for its flagship Culture Fest.",
     detail:
-      "Head of Events at Insignia, UCLL's international student association, helping plan and run its events for the international student community.",
-    highlight: "Events",
+      "Three roles at Insignia, UCLL's international student association. As Social Media Manager (Sep 2024 – Jun 2025) managed its online presence, content creation and community engagement for the international student community. As Head of Events (Jul 2025 – Dec 2025) led event planning and coordination. Since Oct 2025, Head of Logistics for Insignia's Culture Fest, leading logistics and coordination so that one of the association's flagship events runs smoothly.",
+    highlight: "Culture Fest",
   },
   {
     id: "031",

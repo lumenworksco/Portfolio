@@ -1,0 +1,42 @@
+# 抹茶の夜 — Matcha Night
+# A dark theme built from traditional Japanese colors (和色 wa-iro)
+#
+#  墨  sumi       ink-black backgrounds tinted with green tea
+#  抹茶 matcha     tea green          萌黄 moegi    spring sprout
+#  朱  shu        vermilion (torii)  珊瑚 sango    coral
+#  山吹 yamabuki   kerria yellow      青竹 aotake   green bamboo
+#  勿忘草 wasurenagusa  forget-me-not blue
+#  桜  sakura     cherry blossom     生成 kinari   unbleached silk
+
+background = #121914
+foreground = #d9dcc7
+
+cursor-color = #9ee37d
+cursor-text = #121914
+selection-background = #2d4733
+selection-foreground = #eef0e2
+
+# black / 墨
+palette = 0=#1c2620
+palette = 8=#5f6e62
+# red / 朱
+palette = 1=#e2604a
+palette = 9=#f5866e
+# green / 抹茶
+palette = 2=#a8c97f
+palette = 10=#c3e29a
+# yellow / 山吹
+palette = 3=#eeb04e
+palette = 11=#f6cd7a
+# blue / 勿忘草
+palette = 4=#7fa8d8
+palette = 12=#a6c8ee
+# magenta / 桜
+palette = 5=#e898b8
+palette = 13=#f5bcd2
+# cyan / 青竹
+palette = 6=#5cc2a0
+palette = 14=#8adcbf
+# white / 生成
+palette = 7=#c4c8b4
+palette = 15=#eef0e2

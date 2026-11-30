@@ -4,7 +4,7 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
 
-const PO_GREEN = "#2be38a";
+const PO_GREEN = "#8fd94a";
 
 // A little sampler unit docked at the screen edge — the site's other secret
 // door (backtick → terminal). Peeks in always, slides out on hover, launches
@@ -30,7 +30,6 @@ export default function PocketOperator({
       onFocus={() => setHovered(true)}
       onBlur={() => setHovered(false)}
       onClick={onLaunch}
-      className="rm-dock"
       initial={{ x: -58 }}
       animate={{ x: disabled ? -80 : awake ? 0 : -58, opacity: disabled ? 0 : 1 }}
       transition={{ duration: 0.35, ease: "easeOut" }}

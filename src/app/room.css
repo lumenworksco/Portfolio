@@ -18,9 +18,12 @@
 
   --display: var(--font-display), "Helvetica Neue", Arial, sans-serif;
   --mono: var(--font-mono), ui-monospace, Menlo, monospace;
+  --pixel: var(--font-pixel), var(--font-mono), monospace;
   --marker: var(--font-marker), "Comic Sans MS", cursive;
 
   position: relative;
+  /* Contain the bar's top margin, so the room (and its glow) starts at the very top. */
+  display: flow-root;
   min-height: 100svh;
   background:
     radial-gradient(900px 600px at 10% -10%, rgba(var(--glow), 0.12), transparent 60%),
@@ -428,9 +431,65 @@
   }
 }
 
+/* Touch screens: the menu, the music switch and the footer links at least 40px tall. */
+@media (pointer: coarse) {
+  .rm-home {
+    min-height: 40px;
+    min-width: 40px;
+  }
+
+  .rm-links a,
+  .rm-tool,
+  .rm-foot a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+  }
+
+  .rm-foot nav {
+    row-gap: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .rm-caret,
   .rm-tool[aria-pressed="true"] .rm-tool-eq i {
     animation: none;
+  }
+}
+
+/* Pixel labels, as on the home page: short uppercase labels only. The typed line
+   (.rm-log) and the agents' tags stay in mono. */
+.rm-crumb,
+.rm-tool,
+.rm-marker,
+.rm-eyebrow,
+.rm-foot kbd {
+  font-family: var(--pixel);
+  font-weight: 400;
+  text-transform: uppercase;
+  line-height: 1.6;
+}
+
+.rm-crumb,
+.rm-tool,
+.rm-eyebrow {
+  font-size: 9px;
+  letter-spacing: 0.06em;
+}
+
+.rm-marker {
+  font-size: 10px;
+  letter-spacing: 0.02em;
+}
+
+.rm-foot kbd {
+  font-size: 8px;
+}
+
+@media (max-width: 760px) {
+  .rm-marker {
+    font-size: 9px;
   }
 }

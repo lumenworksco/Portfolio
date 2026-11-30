@@ -1,13 +1,12 @@
 "use client";
 
 import { useEffect } from "react";
+import Link from "next/link";
 
-// The orb now opens from the home page. This route stays so old links keep working.
-const TARGET = "/#chapters";
-
+// The orb is the home page now. This route stays so old links keep working.
 export default function AgentMoved() {
   useEffect(() => {
-    window.location.replace(TARGET);
+    window.location.replace("/");
   }, []);
 
   return (
@@ -15,24 +14,17 @@ export default function AgentMoved() {
       style={{
         minHeight: "100vh",
         display: "flex",
-        flexDirection: "column",
         alignItems: "center",
         justifyContent: "center",
-        gap: "14px",
-        padding: "24px",
-        textAlign: "center",
-        background: "#070908",
+        background: "#060608",
         color: "rgba(255,255,255,0.7)",
         fontFamily: "var(--font-inter), system-ui, sans-serif",
+        fontSize: "14px",
       }}
     >
-      <h1 style={{ fontSize: "22px", fontWeight: 600, color: "#fff" }}>The orb has moved</h1>
-      <p style={{ fontSize: "14px", maxWidth: "420px", lineHeight: 1.6 }}>
-        The orb and its seven chapters now open from the home page. Taking you there now.
-      </p>
-      <a href={TARGET} style={{ fontSize: "14px", color: "#2be38a", textDecoration: "underline" }}>
-        Open the chapters
-      </a>
+      <Link href="/" style={{ color: "#34d399", textDecoration: "underline" }}>
+        Taking you home
+      </Link>
     </main>
   );
 }
