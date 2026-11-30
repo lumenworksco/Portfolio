@@ -789,7 +789,7 @@ export function exec(raw: string, ctx: Ctx): Result {
       return okr([ln(d(`${cmd}: the agents do all the editing here.`)), ln(f("(and no, you don't need to know how to quit.)"))]);
     case "git":
       if (arg === "blame") return okr([ln(d("every line: florian. a few: the agents."))]);
-      if (arg.startsWith("push")) return fail([ln(e("remote: rejected. never push to master."))]);
+      if (arg.startsWith("push")) return fail([ln(e("remote: rejected. never push to main."))]);
       if (arg === "status") return okr([ln(d("On branch "), m(`${ICON.branch} life/main`)), ln(d("nothing to commit, working tree clean"))]);
       return okr([ln(d("git: try "), run("git blame"), d(" or "), run("open github"))]);
     case "make":
