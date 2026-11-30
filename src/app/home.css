@@ -16,6 +16,7 @@
 
   --display: var(--font-display), "Helvetica Neue", Arial, sans-serif;
   --mono: var(--font-mono), ui-monospace, Menlo, monospace;
+  --pixel: var(--font-pixel), var(--font-mono), monospace;
   --marker: var(--font-marker), "Comic Sans MS", cursive;
 
   position: relative;
@@ -2162,6 +2163,7 @@
     min-height: 40px;
   }
 
+  .hp-btn,
   .hp-quick a,
   .hp-tabs button,
   .hp-filters button,
@@ -2453,4 +2455,96 @@
 
 @media (prefers-reduced-motion: reduce) {
   .life-aurora { animation: none; }
+}
+
+/* ---------------- pixel labels ----------------
+   Short uppercase labels (kickers, markers, buttons, status, tabs) use the retro
+   pixel face, as on the rooms. Sentences, numbers, the agents' own tags and the
+   typed lines stay in mono. Press Start 2P is about a third wider than the mono,
+   so sizes drop accordingly and only its regular weight is used. */
+.hp-role,
+.hp-btn,
+.hp-now-head,
+.hp-now-meta,
+.hp-marker,
+.hp-eyebrow,
+.hp-chip-red,
+.hp-flag-link,
+.hp-layer-kicker,
+.hp-path-when,
+.hp-path-live,
+.hp-cell-meta,
+.hp-core-top,
+.hp-core-cap,
+.hp-core-hint,
+.hp-guide-go,
+.hp-filters button,
+.hp-tabs button,
+.hp-quick a {
+  font-family: var(--pixel);
+  font-weight: 400;
+  text-transform: uppercase;
+  line-height: 1.6;
+}
+
+.hp-marker,
+.hp-path-when {
+  font-size: 10px;
+  letter-spacing: 0.02em;
+}
+
+.hp-role,
+.hp-btn,
+.hp-flag-link,
+.hp-filters button,
+.hp-tabs button,
+.hp-quick a {
+  font-size: 9px;
+  letter-spacing: 0.06em;
+}
+
+.hp-now-head,
+.hp-now-meta,
+.hp-eyebrow,
+.hp-chip-red,
+.hp-layer-kicker,
+.hp-path-live,
+.hp-cell-meta,
+.hp-core-cap,
+.hp-guide-go {
+  font-size: 9px;
+  letter-spacing: 0.08em;
+}
+
+.hp-core-top,
+.hp-core-hint {
+  font-size: 8px;
+  letter-spacing: 0.08em;
+}
+
+.hp-chip-red,
+.hp-flag-link,
+.hp-btn {
+  white-space: nowrap;
+}
+
+.hp-flag-head {
+  flex-wrap: wrap;
+  row-gap: 10px;
+}
+
+@media (max-width: 760px) {
+  .hp-marker {
+    font-size: 9px;
+  }
+
+  /* Both hero buttons on one line, even at 360px. */
+  .hp-btn {
+    padding-left: 11px;
+    padding-right: 11px;
+  }
+
+  .hp-ctas {
+    gap: 8px;
+  }
 }
