@@ -26,7 +26,7 @@ const DEX_UPDATED = new Date(`${process.env.NEXT_PUBLIC_POKEDEX_UPDATED || POKED
   .toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" })
   .toUpperCase();
 const ELSEWHERE_LINKS = [
-  { label: "CalmCampus", href: "https://cc.braunf.com" },
+  { label: "CalmCampus", href: "https://calmcampus.app" },
   { label: "DataCamp", href: "https://data.braunf.com" },
   { label: "Nihongo", href: "https://nihongo.braunf.com" },
   { label: "Go", href: "https://go.braunf.com" },
