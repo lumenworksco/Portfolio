@@ -1,0 +1,148 @@
+# 抹茶の夜 Matcha Night for Ghostty, by Florian Braùn. MIT licence.
+# https://braunf.com/terminal/  ·  everything (shaders, 和柄 patterns, zsh, starship):
+# https://braunf.com/terminal/matcha-night.zip
+#
+# Use: save as ~/.config/ghostty/matcha-night.ghostty and add this line to your Ghostty config:
+#   config-file = matcha-night.ghostty
+# Font: brew install --cask font-moralerspace
+
+# ════════════════════════════════════════════════════════════════
+#   抹茶の夜  Matcha Night  ·  Ghostty
+#   Reload: Cmd+Shift+,   ·   All actions: Cmd+Shift+P
+#   Files:  themes/  shaders/  images/  welcome/  (next to this file)
+# ════════════════════════════════════════════════════════════════
+
+# ─── 色 Colors ───────────────────────────────────────────────────
+# The Matcha Night theme, inlined:
+background = #121914
+foreground = #d9dcc7
+cursor-color = #9ee37d
+cursor-text = #121914
+selection-background = #2d4733
+selection-foreground = #eef0e2
+palette = 0=#1c2620
+palette = 8=#5f6e62
+palette = 1=#e2604a
+palette = 9=#f5866e
+palette = 2=#a8c97f
+palette = 10=#c3e29a
+palette = 3=#eeb04e
+palette = 11=#f6cd7a
+palette = 4=#7fa8d8
+palette = 12=#a6c8ee
+palette = 5=#e898b8
+palette = 13=#f5bcd2
+palette = 6=#5cc2a0
+palette = 14=#8adcbf
+palette = 7=#c4c8b4
+palette = 15=#eef0e2
+minimum-contrast = 1.1
+split-divider-color = #2d4733
+unfocused-split-opacity = 0.82
+
+# ─── 字 Font ─────────────────────────────────────────────────────
+# Moralerspace = GitHub Monaspace + IBM Plex Sans JP (proper 日本語)
+font-family = Moralerspace Neon
+font-family = JetBrainsMono Nerd Font
+font-family-italic = Moralerspace Radon
+font-family-bold-italic = Moralerspace Radon
+font-size = 14
+adjust-cell-height = 8%
+# texture healing + ligature sets
+font-feature = calt
+font-feature = liga
+font-feature = ss01
+font-feature = ss02
+font-feature = ss03
+font-feature = ss04
+font-feature = ss05
+font-feature = ss06
+font-feature = ss07
+font-feature = ss08
+window-title-font-family = Moralerspace Neon
+
+# ─── 窓 Window ───────────────────────────────────────────────────
+background-opacity = 0.9
+background-blur = 24
+window-padding-x = 14
+window-padding-y = 10
+window-padding-balance = true
+window-padding-color = extend
+window-colorspace = display-p3
+window-width = 150
+window-height = 42
+window-subtitle = working-directory
+macos-titlebar-style = tabs
+macos-option-as-alt = left
+window-save-state = always
+window-inherit-working-directory = true
+window-new-tab-position = end
+confirm-close-surface = false
+quit-after-last-window-closed = false
+
+# Custom dock icon: green ghost on an ink screen
+macos-icon = custom-style
+macos-icon-frame = chrome
+macos-icon-ghost-color = #c3e29a
+macos-icon-screen-color = #121914,#1f3326
+
+# ─── 背景 Background: 青海波 seigaiha ─────────────────────────────
+# A faint, seamless 和柄 pattern tiled in every split. Set in
+# ghostty/background.conf (switch with `matcha-bg`); install.sh writes the
+# background-image-* keys into the generated config, so don't set them here
+# (this file loads later and would win). Tiles: tools/patterns.py
+
+# ─── 軌跡 Cursor: green comet trail + glow (shader) ─────────────
+# Comment out the custom-shader line to disable
+custom-shader-animation = true
+cursor-style = block
+cursor-style-blink = false
+mouse-hide-while-typing = true
+
+# ─── 道具 Productivity ───────────────────────────────────────────
+copy-on-select = clipboard
+clipboard-paste-protection = true
+clipboard-trim-trailing-spaces = true
+scrollback-limit = 100000000
+link-url = true
+shell-integration = detect
+shell-integration-features = cursor,sudo,title
+# macOS notification when a long command (>10s) finishes while you're elsewhere
+notify-on-command-finish = unfocused
+notify-on-command-finish-after = 10s
+notify-on-command-finish-action = bell,notify
+bell-features = no-system,no-audio,attention,title,border
+auto-update = check
+
+# ─── 落 Quick terminal: Ctrl+` from ANY app ─────────────────────
+quick-terminal-position = top
+quick-terminal-size = 45%
+quick-terminal-animation-duration = 0.15
+quick-terminal-autohide = true
+quick-terminal-screen = mouse
+keybind = global:ctrl+grave_accent=toggle_quick_terminal
+
+# ─── 分割 Splits ─────────────────────────────────────────────────
+keybind = cmd+d=new_split:right
+keybind = cmd+shift+d=new_split:down
+keybind = cmd+alt+left=goto_split:left
+keybind = cmd+alt+right=goto_split:right
+keybind = cmd+alt+up=goto_split:up
+keybind = cmd+alt+down=goto_split:down
+keybind = cmd+ctrl+left=resize_split:left,40
+keybind = cmd+ctrl+right=resize_split:right,40
+keybind = cmd+ctrl+up=resize_split:up,20
+keybind = cmd+ctrl+down=resize_split:down,20
+keybind = cmd+shift+enter=toggle_split_zoom
+keybind = cmd+shift+e=equalize_splits
+
+# ─── 鍵 Keys ─────────────────────────────────────────────────────
+keybind = cmd+shift+p=toggle_command_palette
+keybind = cmd+k=clear_screen
+keybind = cmd+shift+up=jump_to_prompt:-1
+keybind = cmd+shift+down=jump_to_prompt:1
+keybind = cmd+shift+r=reload_config
+# one-key launchers (type the command into the current shell)
+keybind = cmd+shift+g=text:lazygit\r
+keybind = cmd+shift+y=text:y\r
+keybind = cmd+shift+b=text:btop\r

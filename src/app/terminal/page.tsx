@@ -27,7 +27,7 @@ import {
 } from "./commands";
 import { FUJI_ALPHABET, FUJI_PALETTE, FUJI_PIXELS, FUJI_W } from "./fuji";
 
-const DEFAULT_CHIPS = ["help", "whoami", "ls", "projects", "ask what is he building?", "fuji", "agents", "exit"];
+const DEFAULT_CHIPS = ["help", "whoami", "ls", "projects", "ask what is he building?", "fuji", "config", "agents", "exit"];
 const MAX_ROWS = 800;
 const HISTORY_KEY = "tm-history";
 const LOOK_KEY = "tm-look";
@@ -663,6 +663,7 @@ export default function TerminalPage() {
       { title: "Show Welcome Screen (fuji)", run: () => runFromClick("fuji") },
       { title: "Keyboard Shortcuts (keys)", run: () => runFromClick("keys") },
       { title: "About This Terminal (matcha)", run: () => runFromClick("matcha") },
+      { title: "Get This Config (download)", run: () => runFromClick("config") },
       { title: "Ask the Agents…", run: () => runFromClick("ask") },
       { title: `Fireflies: ${look.fireflies ? "Off" : "On"}`, run: () => runFromClick(`matcha-bg fireflies ${look.fireflies ? "off" : "on"}`) },
       ...[...PATTERNS, "none"].map((p) => ({ title: `Background: ${p}${p === look.bg ? "  ✓" : ""}`, run: () => runFromClick(`matcha-bg ${p}`) })),
@@ -1217,6 +1218,9 @@ export default function TerminalPage() {
           <b lang="ja">抹茶の夜</b> Florian&apos;s own Ghostty setup
         </span>
         <span className="gx-hint-sep" aria-hidden />
+        <button type="button" onClick={() => runFromClick("config")}>
+          get my config
+        </button>
         <button type="button" onClick={() => setPalette(true)}>
           <kbd>⌘⇧P</kbd> actions
         </button>

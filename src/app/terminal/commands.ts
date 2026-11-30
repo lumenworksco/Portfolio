@@ -227,7 +227,7 @@ const projectKey = (title: string) => resolveOpen(slug(title.replace(/^Project /
 export const COMMANDS = [
   "help", "whoami", "ls", "ll", "lt", "cat", "projects", "path", "ask", "agents", "btop",
   "cd", "z", "open", "exit", "fuji", "fastfetch", "keys", "matcha", "matcha-bg", "kotowaza",
-  "history", "clear", "date", "echo", "pwd", "contact", "skills", "now", "about",
+  "history", "clear", "date", "echo", "pwd", "contact", "skills", "now", "about", "config",
 ];
 const BUILTINS = new Set(["cd", "echo", "pwd", "history", "exit", "exec", "clear", "sudo"]);
 const ALIASES = new Set(["ls", "ll", "la", "lt", "cat", "top", "lg", ".."]);
@@ -284,6 +284,7 @@ const HELP: [string, Tone, [string, string, string?][]][] = [
     ["fuji", "the welcome screen"],
     ["keys", "keyboard shortcuts"],
     ["matcha", "whose terminal is this?"],
+    ["config", "download or copy this setup"],
     ["matcha-bg <name>", "change the 和柄 background", "matcha-bg"],
     ["history", "what you've typed"],
     ["clear", "clear the screen  (⌘K)"],
@@ -665,6 +666,22 @@ export function exec(raw: string, ctx: Ctx): Result {
         ln(g(pad("prompt", 11)), "starship on two lines, with the time as 時"),
         ln(g(pad("shell", 11)), "zsh with autosuggestions and syntax highlighting, eza, bat"),
         ln(g(pad("welcome", 11)), "Mt. Fuji over the waves, and a proverb  ", run("fuji", "fuji", "y")),
+      ]);
+
+    case "config":
+    case "dotfiles":
+    case "get-config":
+      return okr([
+        ln(G("抹茶の夜 Matcha Night", true), d(" — take Florian's setup home (MIT licence)")),
+        gap(),
+        ln("  ", link("matcha-night.zip", "/terminal/matcha-night.zip"), d("        everything: Ghostty, theme, shaders, 和柄, starship, zsh, installer")),
+        ln("  ", link("matcha-night.ghostty", "/terminal/matcha-night.ghostty"), d("    just Ghostty, theme built in, one file")),
+        ln("  ", link("Matcha Night theme", "/terminal/matcha-night-theme.txt"), d("      just the colours")),
+        gap(),
+        ln(f("only Ghostty, in your terminal:")),
+        ln("  ", y("curl -fsSL https://braunf.com/terminal/matcha-night.ghostty -o ~/.config/ghostty/matcha-night.ghostty")),
+        ln("  ", y("echo 'config-file = matcha-night.ghostty' >> ~/.config/ghostty/config")),
+        ln(f("font: "), y("brew install --cask font-moralerspace"), f("   everything: unzip, then "), y("./install.sh")),
       ]);
 
     case "matcha-bg": {
