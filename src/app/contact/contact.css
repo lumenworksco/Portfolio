@@ -357,6 +357,11 @@
   white-space: nowrap;
 }
 
+/* Written as on the old handheld, with a lowercase é. */
+.ct-map-name {
+  text-transform: none;
+}
+
 .ct-map-xy {
   margin-left: 12px;
   color: rgba(191, 233, 220, 0.55);
@@ -373,8 +378,8 @@
 .ct-map-live i {
   width: 6px;
   height: 6px;
-  background: var(--accent);
-  box-shadow: 0 0 8px var(--accent);
+  background: #e3342f;
+  box-shadow: 0 0 8px #e3342f;
   animation: ct-pulse 1.8s ease-in-out infinite;
 }
 

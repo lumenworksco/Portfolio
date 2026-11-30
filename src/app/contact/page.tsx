@@ -184,13 +184,13 @@ function NetworkMap({
     <div className="ct-map" ref={mapRef} data-state="sleep">
       <div className="ct-map-bar">
         <span>
-          Network map
+          <span className="ct-map-name">POKéNAV</span>
           <span className="ct-map-xy" aria-hidden="true">
             {cell ? `x${String(cell.x).padStart(2, "0")} y${String(cell.y).padStart(2, "0")}` : ""}
           </span>
         </span>
         <span className="ct-map-live">
-          <i aria-hidden="true" /> {CHANNELS.length} nodes online
+          <i aria-hidden="true" /> Town map
         </span>
       </div>
       <div className="ct-map-screen">
@@ -311,7 +311,7 @@ function NetworkMap({
             route you → {hovered.id} · {routeCells(hovered.id)} cells · <b>{hovered.value}</b>
           </span>
         ) : (
-          <span className="ct-map-msg">you are here · pick a node</span>
+          <span className="ct-map-msg">you are here · pick a town</span>
         )}
       </div>
     </div>
