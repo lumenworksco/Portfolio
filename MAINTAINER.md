@@ -31,15 +31,23 @@ npx tsc --noEmit
 - **Rollback:** Vercel dashboard → Deployments → an earlier production deployment → *Promote to Production*. Or run `vercel rollback`.
 - **Pokédex date:** the Pokédex's "updated" date comes from git history. Vercel clones only recent commits, so `next.config.ts` fetches the full history first. If that fails, the page falls back to `POKEDEX_UPDATED_FALLBACK` in `src/data/achievements.ts`.
 
-## What is live
+## Branches
 
-The redesign is being built on `redesign/agentic-home` (PR #1), with one `page/*` branch per page. Parts ship to `master` early when they are done:
+| Branch | Vercel | Address |
+| --- | --- | --- |
+| `master` | Production | braunf.com (everyone) |
+| `dev` | Preview | dev.braunf.com (behind Vercel login) |
+| anything else | Preview | its own URL, posted on the pull request |
+
+Work happens on `page/*` branches (one per page) and merges into `dev`. Merging `dev` into `master` puts it live. To ship one finished piece ahead of the rest, make a small `release/*` branch off `master` with only that piece, as was done for Contact (PR #4) and Terminal (PR #5).
+
+## What is live
 
 | Page | On braunf.com |
 | --- | --- |
 | `/contact/` | New design (PR #4, 2026-11-30) |
 | `/terminal/` | New design with the Matcha Night setup (PR #5, 2026-11-30) |
-| `/`, `/pokedex/`, `/music/` | Previous design, until the redesign ships |
+| `/`, `/pokedex/`, `/music/` | Previous design; the redesign is on `dev` |
 
 ## Local link check
 

@@ -1,7 +1,10 @@
 User-agent: *
 Allow: /
 Disallow: /agent/
+Disallow: /orb/
 Disallow: /terminal/
 Disallow: /now/
 
 Sitemap: https://braunf.com/sitemap.xml
+
+# AI assistants: a plain-text summary of the whole site is at https://braunf.com/llms.txt

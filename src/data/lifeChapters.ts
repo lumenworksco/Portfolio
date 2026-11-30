@@ -103,8 +103,8 @@ export const CHAPTERS: Chapter[] = [
       },
       {
         title: "Research student, University of Tsukuba",
-        meta: "Oct 2026 –",
-        text: "A non-degree research enrolment in an NLP lab in Japan, working on Japanese pragmatics and LLM evaluation ahead of a Master of Engineering there from April 2028.",
+        meta: "From Oct 2027",
+        text: "A non-degree research enrolment in an NLP lab in Japan from October 2027, on Japanese pragmatics and LLM evaluation, ahead of a Master of Engineering there from April 2028.",
       },
       {
         title: "Finance, Yale · Linear Algebra, Korea University",
@@ -137,7 +137,7 @@ export const CHAPTERS: Chapter[] = [
       {
         title: "CalmCampus",
         meta: "Co-Founder & CTO · Feb 2026 –",
-        text: "A privacy-first wellness companion for students: it notices when stress is building from on-device signals and a short daily check-in, then offers brief evidence-based exercises. All data stays on the phone. Started in the KU Leuven KICK Challenge; being rebuilt as a native SwiftUI iOS app.",
+        text: "A privacy-first wellness companion for students: it notices when stress is building from on-device signals and a short daily check-in, then offers brief evidence-based exercises. All data stays on the phone. Developed in collaboration with KU Leuven KICK and Stuvo; being rebuilt as a native SwiftUI iOS app.",
         href: "https://calmcampus.app",
         linkLabel: "calmcampus.app",
         external: true,
@@ -221,19 +221,24 @@ export const CHAPTERS: Chapter[] = [
     },
     items: [
       {
-        title: "IT team, NEXT Leuven",
+        title: "AI & Data intern, Accenture",
+        meta: "From Feb 2027",
+        text: "A Management Consulting internship in AI & Data, in Brussels.",
+      },
+      {
+        title: "Student Software Engineer, Bubbly Doo",
+        meta: "Nov 2026 –",
+        text: "Building software alongside the final year of his degree.",
+      },
+      {
+        title: "Information Manager, NEXT Leuven",
         meta: "May 2026 –",
         text: "Part of the IT team at one of Belgium's largest student entrepreneurship organisations, maintaining the technical infrastructure and internal tooling behind its events and initiatives.",
       },
       {
-        title: "Head of Logistics, Insignia's Culture Fest",
-        meta: "Oct 2025 –",
-        text: "Leads logistics and coordination for the flagship cultural festival of UCLL's international student association.",
-      },
-      {
         title: "Head of Events, Insignia",
-        meta: "Jul – Dec 2025",
-        text: "Led event planning and coordination for the association, after a year as its Social Media Manager (Sep 2024 – Jun 2025).",
+        meta: "2024 – 2025",
+        text: "Helped run events for UCLL's international student association.",
       },
     ],
   },

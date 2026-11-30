@@ -32,6 +32,7 @@ export default function PolaroidStack({
       onFocus={() => setHovered(true)}
       onBlur={() => setHovered(false)}
       onClick={onLaunch}
+      className="rm-dock"
       initial={{ x: -58 }}
       animate={{ x: awake ? 0 : -58 }}
       transition={{ duration: 0.35, ease: "easeOut" }}
