@@ -4,6 +4,11 @@ Disallow: /agent/
 Disallow: /orb/
 Disallow: /now/
 Disallow: /research/
+Disallow: /beats/
+Disallow: /uses/
+Disallow: /portfolio/
+Disallow: /projects/
+Disallow: /experience/
 Disallow: /terminal/
 
 Sitemap: https://braunf.com/sitemap.xml
