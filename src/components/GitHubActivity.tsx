@@ -1,16 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const USERNAME = "ipwnds";
-
-const LEVEL_COLORS = [
-  "rgba(255,255,255,0.05)",
-  "rgba(43,227,138,0.22)",
-  "rgba(43,227,138,0.45)",
-  "rgba(43,227,138,0.7)",
-  "#2be38a",
-];
+const CACHE_KEY = "dx-feed-github-v1";
+export const FEED_TTL_MS = 15 * 60 * 1000;
 
 interface Day {
   date: string;
@@ -29,6 +23,51 @@ interface RecentPush {
   repo: string;
   message: string;
   createdAt: string;
+}
+
+interface Snapshot {
+  days: Day[];
+  total: number | null;
+  pushes: RecentPush[];
+  fetchedAt: number;
+  /** The events API refused (usually its rate limit): keep this only briefly. */
+  partial?: boolean;
+}
+
+const PARTIAL_TTL_MS = 2 * 60 * 1000;
+
+// The public GitHub API allows 60 unauthenticated requests an hour per visitor, and
+// one visit here costs up to six. Keep the last result for a while so reloads and
+// tab switches do not spend them again.
+export function readCache<T extends { fetchedAt: number }>(key: string): T | null {
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return null;
+    const data = JSON.parse(raw) as T;
+    return Date.now() - data.fetchedAt < FEED_TTL_MS ? data : null;
+  } catch {
+    return null;
+  }
+}
+
+export function writeCache(key: string, data: unknown) {
+  try {
+    window.localStorage.setItem(key, JSON.stringify(data));
+  } catch {
+    // Storage full or blocked: the feed still works, it just refetches next time.
+  }
+}
+
+export function timeAgo(iso: string | number): string {
+  const diff = Math.max(0, Date.now() - new Date(iso).getTime());
+  const m = Math.floor(diff / 60000);
+  if (m < 1) return "just now";
+  if (m < 60) return `${m}m ago`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h}h ago`;
+  const d = Math.floor(h / 24);
+  if (d < 30) return `${d}d ago`;
+  return `${Math.floor(d / 30)}mo ago`;
 }
 
 function groupByWeek(days: Day[]): (Day | null)[][] {
@@ -50,298 +89,196 @@ function groupByWeek(days: Day[]): (Day | null)[][] {
   return weeks;
 }
 
-const MIN_LABEL_GAP_PX = 28;
-
-function getMonthLabels(
-  weeks: (Day | null)[][],
-  cellSize: number,
-  gap: number
-): { label: string; index: number }[] {
+// One label per month, at the first week that starts in it, skipping a label that
+// would sit within three weeks of the previous one.
+function monthLabels(weeks: (Day | null)[][]) {
   const labels: { label: string; index: number }[] = [];
   let lastMonth = -1;
-  let lastLabelPx = -MIN_LABEL_GAP_PX - 1;
-
+  let lastIndex = -4;
   weeks.forEach((week, wi) => {
     const first = week.find((d) => d !== null);
     if (!first) return;
     const date = new Date(first.date + "T00:00:00");
     const m = date.getMonth();
-    const px = wi * (cellSize + gap);
-    if (m !== lastMonth && px - lastLabelPx >= MIN_LABEL_GAP_PX) {
-      labels.push({
-        label: date.toLocaleString("en-US", { month: "short" }),
-        index: wi,
-      });
+    if (m !== lastMonth && wi - lastIndex >= 3) {
+      labels.push({ label: date.toLocaleString("en-US", { month: "short" }), index: wi });
       lastMonth = m;
-      lastLabelPx = px;
+      lastIndex = wi;
     }
   });
   return labels;
 }
 
-function timeAgo(iso: string): string {
-  const diff = Date.now() - new Date(iso).getTime();
-  const m = Math.floor(diff / 60000);
-  if (m < 60) return `${m}m ago`;
-  const h = Math.floor(m / 60);
-  if (h < 24) return `${h}h ago`;
-  const d = Math.floor(h / 24);
-  if (d < 30) return `${d}d ago`;
-  return `${Math.floor(d / 30)}mo ago`;
+async function load(): Promise<Snapshot> {
+  const [contrib, evtsRaw] = await Promise.all([
+    fetch(`https://github-contributions-api.jogruber.de/v4/${USERNAME}?y=last`).then((r) => {
+      if (!r.ok) throw new Error(String(r.status));
+      return r.json();
+    }),
+    fetch(`https://api.github.com/users/${USERNAME}/events/public`)
+      .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null),
+  ]);
+
+  // The latest push to each repository, five repositories at most.
+  const events: GitHubEvent[] = Array.isArray(evtsRaw) ? evtsRaw : [];
+  const seen = new Set<string>();
+  const unique = events
+    .filter((e) => e.type === "PushEvent" && e.payload.head)
+    .filter((e) => {
+      if (seen.has(e.repo.name)) return false;
+      seen.add(e.repo.name);
+      return true;
+    })
+    .slice(0, 5);
+
+  // Push events no longer carry commit messages, so read each head commit.
+  const pushes = await Promise.all(
+    unique.map(async (e) => {
+      try {
+        const r = await fetch(`https://api.github.com/repos/${e.repo.name}/commits/${e.payload.head}`);
+        if (!r.ok) return null;
+        const data = await r.json();
+        const msg: string = data?.commit?.message?.split("\n")[0] ?? "";
+        return msg ? { repo: e.repo.name.split("/").pop() ?? e.repo.name, message: msg, createdAt: e.created_at } : null;
+      } catch {
+        return null;
+      }
+    }),
+  );
+
+  return {
+    days: contrib.contributions ?? [],
+    total: contrib.total?.lastYear ?? null,
+    pushes: pushes.filter((p): p is RecentPush => p !== null),
+    fetchedAt: Date.now(),
+    partial: evtsRaw === null || pushes.some((p) => p === null),
+  };
 }
 
-const CELL = 10;
-const GAP = 2;
-
 export function GitHubActivity() {
-  const [weeks, setWeeks] = useState<(Day | null)[][]>([]);
-  const [total, setTotal] = useState<number | null>(null);
-  const [pushes, setPushes] = useState<RecentPush[]>([]);
-  const [state, setState] = useState<"loading" | "done" | "error">("loading");
+  const [snap, setSnap] = useState<Snapshot | null>(null);
+  const [failed, setFailed] = useState(false);
+  const scroller = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const load = async () => {
-      const [contrib, evtsRaw] = await Promise.all([
-        fetch(`https://github-contributions-api.jogruber.de/v4/${USERNAME}?y=last`).then((r) => r.json()),
-        fetch(`https://api.github.com/users/${USERNAME}/events/public`).then((r) => r.json()),
-      ]);
-
-      setWeeks(groupByWeek(contrib.contributions ?? []));
-      setTotal(contrib.total?.lastYear ?? null);
-
-      // Deduplicate by repo, take top 5 unique repos
-      const evtArray: GitHubEvent[] = Array.isArray(evtsRaw) ? evtsRaw : [];
-      const seen = new Set<string>();
-      const unique = evtArray
-        .filter((e) => e.type === "PushEvent" && e.payload.head)
-        .filter((e) => { if (seen.has(e.repo.name)) return false; seen.add(e.repo.name); return true; })
-        .slice(0, 5);
-
-      // Fetch commit message for each head SHA
-      const results = await Promise.all(
-        unique.map(async (e) => {
-          try {
-            const data = await fetch(
-              `https://api.github.com/repos/${e.repo.name}/commits/${e.payload.head}`
-            ).then((r) => r.json());
-            const msg: string = data?.commit?.message?.split("\n")[0] ?? "";
-            return msg
-              ? { repo: e.repo.name.split("/").pop() ?? e.repo.name, message: msg, createdAt: e.created_at }
-              : null;
-          } catch {
-            return null;
-          }
+    let alive = true;
+    const fresh = readCache<Snapshot>(CACHE_KEY);
+    const cached = fresh && fresh.partial && Date.now() - fresh.fetchedAt > PARTIAL_TTL_MS ? null : fresh;
+    const done = (s: Snapshot) => alive && setSnap(s);
+    if (cached) {
+      queueMicrotask(() => done(cached));
+    } else {
+      load()
+        .then((s) => {
+          writeCache(CACHE_KEY, s);
+          done(s);
         })
-      );
-
-      setPushes(results.filter((r): r is RecentPush => r !== null));
-      setState("done");
+        .catch(() => alive && setFailed(true));
+    }
+    return () => {
+      alive = false;
     };
-
-    load().catch(() => setState("error"));
   }, []);
 
-  if (state === "loading") {
+  // On narrow screens the calendar scrolls; start at the most recent weeks.
+  useEffect(() => {
+    const el = scroller.current;
+    if (el) el.scrollLeft = el.scrollWidth;
+  }, [snap]);
+
+  if (failed) {
     return (
-      <div
-        style={{
-          fontSize: "11px",
-          fontFamily: "var(--font-mono), monospace",
-          color: "rgba(255,255,255,0.18)",
-        }}
-      >
-        Loading activity...
+      <p className="gh-msg">
+        GitHub did not answer just now.{" "}
+        <a href={`https://github.com/${USERNAME}`} target="_blank" rel="noopener noreferrer">
+          See the profile ↗
+        </a>
+      </p>
+    );
+  }
+
+  if (!snap) {
+    return (
+      <div className="gh-skeleton" aria-busy="true" aria-label="Loading GitHub activity">
+        <span />
+        <div />
+        <span />
+        <span />
+        <span />
       </div>
     );
   }
 
-  if (state === "error") {
-    return (
-      <div style={{ fontSize: "12px", color: "rgba(255,255,255,0.2)" }}>
-        Could not load GitHub activity.
-      </div>
-    );
-  }
-
-  const monthLabels = getMonthLabels(weeks, CELL, GAP);
+  const weeks = groupByWeek(snap.days);
+  const labels = monthLabels(weeks);
+  const cols = { ["--weeks" as string]: weeks.length };
 
   return (
-    <div>
-      {/* Header row */}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "baseline",
-          marginBottom: "12px",
-          flexWrap: "wrap",
-          gap: "6px",
-        }}
-      >
-        <a
-          href={`https://github.com/${USERNAME}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          style={{
-            fontSize: "12px",
-            color: "#2be38a",
-            textDecoration: "none",
-            fontFamily: "ui-monospace, Menlo, monospace",
-            opacity: 0.9,
-          }}
-          onMouseEnter={(e) =>
-            ((e.currentTarget as HTMLAnchorElement).style.opacity = "1")
-          }
-          onMouseLeave={(e) =>
-            ((e.currentTarget as HTMLAnchorElement).style.opacity = "0.9")
-          }
-        >
+    <div className="gh">
+      <div className="gh-head">
+        <a href={`https://github.com/${USERNAME}`} target="_blank" rel="noopener noreferrer">
           @{USERNAME}
         </a>
-        {total !== null && (
-          <span
-            style={{
-              fontSize: "11px",
-              color: "rgba(255,255,255,0.25)",
-              fontFamily: "ui-monospace, Menlo, monospace",
-            }}
-          >
-            {total.toLocaleString()} contributions in the last year
+        {snap.total !== null && (
+          <span>
+            <b>{snap.total.toLocaleString("en-US")}</b> contributions in the last year
           </span>
         )}
       </div>
 
-      {/* Calendar */}
-      <div style={{ overflowX: "auto", paddingBottom: "6px", scrollbarWidth: "none" }}>
-        {/* Month labels */}
-        <div
-          style={{
-            position: "relative",
-            height: "16px",
-            marginBottom: "4px",
-            minWidth: weeks.length * (CELL + GAP),
-          }}
-        >
-          {monthLabels.map((m) => (
-            <span
-              key={m.index + m.label}
-              style={{
-                position: "absolute",
-                left: m.index * (CELL + GAP),
-                fontSize: "10px",
-                color: "rgba(255,255,255,0.4)",
-                fontFamily: "var(--font-mono), monospace",
-                whiteSpace: "nowrap",
-                letterSpacing: "0.05em",
-              }}
-            >
+      <div className="gh-cal" ref={scroller}>
+        <div className="gh-months" style={cols} aria-hidden="true">
+          {labels.map((m) => (
+            <span key={m.index} style={{ gridColumn: `${m.index + 1} / span 3` }}>
               {m.label}
             </span>
           ))}
         </div>
-
-        {/* Week columns */}
-        <div style={{ display: "flex", gap: `${GAP}px` }}>
-          {weeks.map((week, wi) => (
-            <div
-              key={wi}
-              style={{ display: "flex", flexDirection: "column", gap: `${GAP}px` }}
-            >
-              {week.map((day, di) => (
-                <div
-                  key={di}
-                  title={
-                    day
-                      ? `${day.date} · ${day.count} contribution${day.count !== 1 ? "s" : ""}`
-                      : ""
-                  }
-                  style={{
-                    width: CELL,
-                    height: CELL,
-                    borderRadius: "2px",
-                    background: day ? LEVEL_COLORS[day.level] : "transparent",
-                    transition: "background 0.15s ease",
-                  }}
-                  onMouseEnter={(e) => {
-                    if (day && day.level > 0)
-                      (e.currentTarget as HTMLDivElement).style.background =
-                        "#6ff2b0";
-                  }}
-                  onMouseLeave={(e) => {
-                    if (day)
-                      (e.currentTarget as HTMLDivElement).style.background =
-                        LEVEL_COLORS[day.level];
-                  }}
+        <div
+          className="gh-days"
+          style={cols}
+          role="img"
+          aria-label={`Contribution calendar for the last year: ${snap.total ?? "unknown"} contributions`}
+        >
+          {weeks.flatMap((week, wi) =>
+            week.map((day, di) =>
+              day ? (
+                <i
+                  key={`${wi}-${di}`}
+                  data-l={day.level}
+                  title={`${day.date} · ${day.count} contribution${day.count !== 1 ? "s" : ""}`}
                 />
-              ))}
-            </div>
-          ))}
+              ) : (
+                <i key={`${wi}-${di}`} data-empty="" />
+              ),
+            ),
+          )}
         </div>
       </div>
+      <div className="gh-legend" aria-hidden="true">
+        less <i data-l="0" />
+        <i data-l="1" />
+        <i data-l="2" />
+        <i data-l="3" />
+        <i data-l="4" /> more
+      </div>
 
-      {/* Recent pushes */}
-      {pushes.length > 0 && (
-        <div style={{ marginTop: "20px" }}>
-          <p
-            style={{
-              fontSize: "10px",
-              color: "rgba(255,255,255,0.4)",
-              fontFamily: "var(--font-mono), monospace",
-              letterSpacing: "0.14em",
-              marginBottom: "10px",
-            }}
-          >
-            RECENT
-          </p>
-          <div style={{ display: "flex", flexDirection: "column", gap: "9px" }}>
-            {pushes.map((push, i) => (
-              <div
-                key={i}
-                style={{ display: "flex", alignItems: "baseline", gap: "10px", minWidth: 0 }}
-              >
-                <span
-                  style={{
-                    fontSize: "10px",
-                    color: "rgba(43,227,138,0.85)",
-                    fontFamily: "ui-monospace, Menlo, monospace",
-                    flexShrink: 0,
-                    maxWidth: "120px",
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                    whiteSpace: "nowrap",
-                  }}
-                >
-                  {push.repo}
-                </span>
-                <span
-                  style={{
-                    fontSize: "12px",
-                    color: "rgba(255,255,255,0.48)",
-                    fontFamily: "ui-monospace, Menlo, monospace",
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                    whiteSpace: "nowrap",
-                    flex: 1,
-                    minWidth: 0,
-                  }}
-                >
-                  {push.message}
-                </span>
-                <span
-                  style={{
-                    fontSize: "10px",
-                    color: "rgba(255,255,255,0.18)",
-                    fontFamily: "ui-monospace, Menlo, monospace",
-                    flexShrink: 0,
-                  }}
-                >
-                  {timeAgo(push.createdAt)}
-                </span>
-              </div>
+      {snap.pushes.length > 0 && (
+        <div className="gh-recent">
+          <p className="gh-label">{"// "}RECENT PUSHES</p>
+          <ul>
+            {snap.pushes.map((push) => (
+              <li key={push.repo + push.createdAt}>
+                <span className="gh-repo">{push.repo}</span>
+                <span className="gh-line">{push.message}</span>
+                <time dateTime={push.createdAt}>{timeAgo(push.createdAt)}</time>
+              </li>
             ))}
-          </div>
+          </ul>
         </div>
       )}
+      <p className="gh-fetched">fetched {timeAgo(snap.fetchedAt)}</p>
     </div>
   );
 }

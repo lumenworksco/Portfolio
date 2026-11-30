@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { readCache, writeCache, timeAgo } from "@/components/GitHubActivity";
 
 const USERNAME = "iPwnds";
-const ACCENT = "#2be38a";
+const CACHE_KEY = "dx-feed-hf-v1";
 
 interface Repo {
   id: string;
@@ -18,146 +19,117 @@ interface HFModelDataset {
   likes?: number;
 }
 
+interface Snapshot {
+  repos: Repo[];
+  fetchedAt: number;
+}
+
+async function load(): Promise<Snapshot> {
+  const get = (kind: "models" | "datasets") =>
+    fetch(`https://huggingface.co/api/${kind}?author=${USERNAME}`).then((r) => {
+      if (!r.ok) throw new Error(String(r.status));
+      return r.json() as Promise<HFModelDataset[]>;
+    });
+  const [models, datasets] = await Promise.all([get("models"), get("datasets")]);
+  const repos: Repo[] = [
+    ...(Array.isArray(models) ? models : []).map((m) => ({
+      id: m.id,
+      kind: "model" as const,
+      downloads: m.downloads ?? 0,
+      likes: m.likes ?? 0,
+    })),
+    ...(Array.isArray(datasets) ? datasets : []).map((d) => ({
+      id: d.id,
+      kind: "dataset" as const,
+      downloads: d.downloads ?? 0,
+      likes: d.likes ?? 0,
+    })),
+  ].sort((a, b) => b.downloads - a.downloads);
+  return { repos, fetchedAt: Date.now() };
+}
+
 export function HuggingFaceActivity() {
-  const [repos, setRepos] = useState<Repo[]>([]);
-  const [state, setState] = useState<"loading" | "done" | "error">("loading");
+  const [snap, setSnap] = useState<Snapshot | null>(null);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    const load = async () => {
-      const [models, datasets]: [HFModelDataset[], HFModelDataset[]] = await Promise.all([
-        fetch(`https://huggingface.co/api/models?author=${USERNAME}`).then((r) => r.json()),
-        fetch(`https://huggingface.co/api/datasets?author=${USERNAME}`).then((r) => r.json()),
-      ]);
-
-      const combined: Repo[] = [
-        ...(Array.isArray(models) ? models : []).map((m) => ({
-          id: m.id, kind: "model" as const, downloads: m.downloads ?? 0, likes: m.likes ?? 0,
-        })),
-        ...(Array.isArray(datasets) ? datasets : []).map((d) => ({
-          id: d.id, kind: "dataset" as const, downloads: d.downloads ?? 0, likes: d.likes ?? 0,
-        })),
-      ].sort((a, b) => b.downloads - a.downloads);
-
-      setRepos(combined);
-      setState("done");
+    let alive = true;
+    const cached = readCache<Snapshot>(CACHE_KEY);
+    if (cached) {
+      queueMicrotask(() => alive && setSnap(cached));
+    } else {
+      load()
+        .then((s) => {
+          writeCache(CACHE_KEY, s);
+          if (alive) setSnap(s);
+        })
+        .catch(() => alive && setFailed(true));
+    }
+    return () => {
+      alive = false;
     };
-
-    load().catch(() => setState("error"));
   }, []);
 
-  if (state === "loading") {
+  if (failed) {
     return (
-      <div style={{ fontSize: "11px", fontFamily: "var(--font-mono), monospace", color: "rgba(255,255,255,0.18)" }}>
-        Loading activity...
+      <p className="gh-msg">
+        Hugging Face did not answer just now.{" "}
+        <a href={`https://huggingface.co/${USERNAME}`} target="_blank" rel="noopener noreferrer">
+          See the profile ↗
+        </a>
+      </p>
+    );
+  }
+
+  if (!snap) {
+    return (
+      <div className="gh-skeleton" aria-busy="true" aria-label="Loading Hugging Face activity">
+        <span />
+        <span />
+        <span />
+        <span />
       </div>
     );
   }
 
-  if (state === "error") {
-    return (
-      <div style={{ fontSize: "12px", color: "rgba(255,255,255,0.2)" }}>
-        Could not load Hugging Face activity.
-      </div>
-    );
-  }
-
+  const { repos } = snap;
   const totalDownloads = repos.reduce((n, r) => n + r.downloads, 0);
+  const top = repos.slice(0, 6);
+  const max = Math.max(1, ...top.map((r) => r.downloads));
 
   return (
-    <div>
-      {/* Header row */}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "baseline",
-          marginBottom: "16px",
-          flexWrap: "wrap",
-          gap: "6px",
-        }}
-      >
-        <a
-          href={`https://huggingface.co/${USERNAME}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          style={{
-            fontSize: "12px",
-            color: ACCENT,
-            textDecoration: "none",
-            fontFamily: "ui-monospace, Menlo, monospace",
-            opacity: 0.9,
-          }}
-          onMouseEnter={(e) => ((e.currentTarget as HTMLAnchorElement).style.opacity = "1")}
-          onMouseLeave={(e) => ((e.currentTarget as HTMLAnchorElement).style.opacity = "0.9")}
-        >
+    <div className="gh">
+      <div className="gh-head">
+        <a href={`https://huggingface.co/${USERNAME}`} target="_blank" rel="noopener noreferrer">
           @{USERNAME}
         </a>
-        <span
-          style={{
-            fontSize: "11px",
-            color: "rgba(255,255,255,0.25)",
-            fontFamily: "ui-monospace, Menlo, monospace",
-          }}
-        >
-          {repos.length} repo{repos.length !== 1 ? "s" : ""} · {totalDownloads.toLocaleString()} downloads
+        <span>
+          <b>{repos.length}</b> repo{repos.length !== 1 ? "s" : ""} · <b>{totalDownloads.toLocaleString("en-US")}</b> downloads
         </span>
       </div>
 
-      {/* Repo list */}
       {repos.length === 0 ? (
-        <p style={{ fontSize: "12px", color: "rgba(255,255,255,0.2)" }}>No public repos yet.</p>
+        <p className="gh-msg">No public repos yet.</p>
       ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: "13px" }}>
-          {repos.slice(0, 6).map((repo) => (
-            <div key={repo.id} style={{ display: "flex", alignItems: "baseline", gap: "12px", minWidth: 0 }}>
-              <span
-                style={{
-                  fontSize: "10px",
-                  fontFamily: "var(--font-mono), monospace",
-                  color: repo.kind === "model" ? ACCENT : "rgba(56,189,248,0.85)",
-                  border: `1px solid ${repo.kind === "model" ? ACCENT : "#38bdf8"}44`,
-                  borderRadius: "3px",
-                  padding: "2px 5px 1px",
-                  flexShrink: 0,
-                  textTransform: "uppercase",
-                }}
-              >
+        <ul className="hf-list">
+          {top.map((repo) => (
+            <li key={repo.id} style={{ ["--w" as string]: `${(repo.downloads / max) * 100}%` }}>
+              <span className="hf-kind" data-kind={repo.kind}>
                 {repo.kind}
               </span>
               <a
                 href={`https://huggingface.co/${repo.kind === "dataset" ? "datasets/" : ""}${repo.id}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                style={{
-                  fontSize: "12px",
-                  color: "rgba(255,255,255,0.55)",
-                  textDecoration: "none",
-                  fontFamily: "ui-monospace, Menlo, monospace",
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                  whiteSpace: "nowrap",
-                  flex: 1,
-                  minWidth: 0,
-                }}
-                onMouseEnter={(e) => ((e.currentTarget as HTMLAnchorElement).style.color = "rgba(255,255,255,0.85)")}
-                onMouseLeave={(e) => ((e.currentTarget as HTMLAnchorElement).style.color = "rgba(255,255,255,0.55)")}
               >
                 {repo.id.split("/").pop()}
               </a>
-              <span
-                style={{
-                  fontSize: "10px",
-                  color: "rgba(255,255,255,0.18)",
-                  fontFamily: "ui-monospace, Menlo, monospace",
-                  flexShrink: 0,
-                }}
-              >
-                {repo.downloads.toLocaleString()}↓
-              </span>
-            </div>
+              <span className="hf-dl">{repo.downloads.toLocaleString("en-US")}↓</span>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
+      <p className="gh-fetched">fetched {timeAgo(snap.fetchedAt)}</p>
     </div>
   );
 }
