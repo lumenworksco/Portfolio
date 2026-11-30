@@ -668,7 +668,7 @@
 }
 
 .gx-box .gx-row {
-  white-space: pre;
+  white-space: pre-wrap;
 }
 
 /* ── Suggestion chips (touch screens) ───────────────────────────────────────── */

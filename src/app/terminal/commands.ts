@@ -424,6 +424,8 @@ export interface Ctx {
   modified: number;
   bg: string;
   fireflies: boolean;
+  /** A phone-sized window: wide tables drop a column. */
+  narrow?: boolean;
 }
 export type Effect = {
   clear?: true;
@@ -604,15 +606,20 @@ export function exec(raw: string, ctx: Ctx): Result {
         [15, "idle", "waiting for you to scroll", 2],
         [18, "listening", "this terminal", 91],
       ];
+      // On a phone the bar halves and the state column goes, so the task still fits beside it.
+      const cells = ctx.narrow ? 5 : 10;
       const bar = (p: number): Seg[] => {
-        const n = Math.max(0, Math.min(10, Math.round(p / 10)));
-        return [G("■".repeat(Math.min(n, 5))), y("■".repeat(Math.max(0, Math.min(n, 8) - 5))), e("■".repeat(Math.max(0, n - 8))), f("■".repeat(10 - n))];
+        const n = Math.max(0, Math.min(cells, Math.round((p / 100) * cells)));
+        const k = (x: number) => Math.round((x / 10) * cells);
+        return [G("■".repeat(Math.min(n, k(5)))), y("■".repeat(Math.max(0, Math.min(n, k(8)) - k(5)))), e("■".repeat(Math.max(0, n - k(8)))), f("■".repeat(cells - n))];
       };
       return okr([
         box("agents", [
-          L(f(pad("job", 10) + pad("state", 11) + pad("load", 16) + "task")),
+          L(f(ctx.narrow ? pad("job", 10) + pad("load", 12) + "task" : pad("job", 10) + pad("state", 11) + pad("load", 16) + "task")),
           ...jobs.map(([n, st, task, p]) =>
-            L(agentTag(n), "  ", st === "listening" ? G(pad(st, 11)) : pad(st, 11), ...bar(p), f(` ${String(p).padStart(3)}%  `), d(task)),
+            ctx.narrow
+              ? L(agentTag(n), "  ", ...bar(p), f(` ${String(p).padStart(3)}%  `), d(task))
+              : L(agentTag(n), "  ", st === "listening" ? G(pad(st, 11)) : pad(st, 11), ...bar(p), f(` ${String(p).padStart(3)}%  `), d(task)),
           ),
           L(f(`…and ${AGENTS - jobs.length} more, all in the background`)),
         ]),

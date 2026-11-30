@@ -100,6 +100,38 @@ function SegView({ s, onRun }: { s: Seg; onRun: (cmd: string) => void }) {
   return <span className={cls(s)}>{s.t}</span>;
 }
 
+/** Cells a string takes in the grid: wide (CJK) characters take two. */
+const cells = (t: string) => Array.from(t).reduce((n, ch) => n + (ch.codePointAt(0)! >= 0x2e80 ? 2 : 1), 0);
+
+/**
+ * A row that wraps on a narrow window keeps its columns: the continuation lines hang under the
+ * text after the first gap of two or more spaces (the last gap, for btop's table), as if the
+ * terminal were wide enough. Without a gap, an indented row wraps under its indent.
+ */
+function hang(segs: Seg[], last = false): React.CSSProperties | undefined {
+  const text = segs.map((s) => s.t).join("");
+  const re = /\S {2,}(?=\S)/g;
+  let end = -1;
+  for (let mm = re.exec(text); mm; mm = re.exec(text)) {
+    end = mm.index + mm[0].length;
+    if (!last) break;
+  }
+  // no gap: an indented line keeps its indent when it wraps
+  if (end < 0) end = text.length - text.trimStart().length;
+  const at = cells(text.slice(0, end));
+  if (!at || at > 30) return undefined;
+  // an agent pill before the gap is wider than its text by its padding
+  let pos = 0;
+  let pills = 0;
+  for (const s of segs) {
+    if (pos >= end) break;
+    if (s.pill) pills++;
+    pos += s.t.length;
+  }
+  const w = `calc(${at}ch + ${pills * 0.9}em)`;
+  return { paddingLeft: w, textIndent: `calc(-1 * ${w})` };
+}
+
 const Segs = ({ line, onRun }: { line: Line; onRun: (cmd: string) => void }) => (
   <>
     {line.map((s, i) => (
@@ -162,7 +194,9 @@ function Prompt({ time, err, dur, children }: { time: string; err: boolean; dur?
         <span className="gx-corner gx-corner-bot" aria-hidden>
           ╰─
         </span>
-        <span className={`t-bold ${err ? "t-e" : "t-G"}`}>❯</span> {children}
+        {/* the space sits inside the span: a flex row drops whitespace-only text */}
+        <span className={`t-bold ${err ? "t-e" : "t-G"}`}>❯ </span>
+        {children}
       </div>
     </div>
   );
@@ -254,7 +288,7 @@ function RowView({
           {row.lines.map((l, i) => (
             <div className="gx-bat-row" key={i}>
               <span className="gx-bat-n">{String(i + 1).padStart(4)}</span>
-              <span>
+              <span style={hang(l)}>
                 <Segs line={l} onRun={onRun} />
               </span>
             </div>
@@ -271,7 +305,7 @@ function RowView({
             <span className="t-f">┌</span>
           </legend>
           {row.lines.map((l, i) => (
-            <div className="gx-row" key={i}>
+            <div className="gx-row" key={i} style={hang(l, true)}>
               <Segs line={l} onRun={onRun} />
             </div>
           ))}
@@ -280,7 +314,7 @@ function RowView({
     default: {
       const segs = row.cut === undefined ? row.segs : cutSegs(row.segs, row.cut);
       return (
-        <div className="gx-row">
+        <div className="gx-row" style={hang(row.segs)}>
           <Segs line={segs} onRun={onRun} />
           {row.cut !== undefined && (
             <span ref={cursorRef} className="gx-cur" aria-hidden>
@@ -597,6 +631,7 @@ export default function TerminalPage() {
         modified: Date.parse(document.lastModified) || Date.now(),
         bg: look.bg,
         fireflies: look.fireflies,
+        narrow: window.innerWidth < 640,
       });
       setPrompt((p) => ({ ...p, err: !ok }));
       setRunning(trimmed.split(/\s+/)[0]);
