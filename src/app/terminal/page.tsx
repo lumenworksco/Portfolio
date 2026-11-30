@@ -12,6 +12,9 @@ import {
   COPY,
   PATTERNS,
   bootItems,
+  FIRST_BOOT,
+  KOTOWAZA,
+  randomProverb,
   candidates,
   complete,
   exec,
@@ -140,6 +143,8 @@ const Segs = ({ line, onRun }: { line: Line; onRun: (cmd: string) => void }) => 
   </>
 );
 
+const PICK_PROVERB = `(function(){var P=${JSON.stringify(KOTOWAZA).replace(/</g, "\\u003c")},i=Math.floor(Math.random()*P.length),e=document.currentScript.previousElementSibling,t=e.firstElementChild.children;t[1].textContent=P[i][0];t[2].textContent=P[i][1];e.lastElementChild.textContent=P[i][2];e.setAttribute("data-i",i);e.removeAttribute("data-wait")})()`;
+
 /** Mt. Fuji from his welcome screen, drawn pixel for pixel. */
 function Fuji() {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -225,7 +230,8 @@ function RowView({
         </Prompt>
       );
     case "fetch": {
-      const [jp, ro, en] = row.proverb;
+      // before the page is live the proverb is not picked yet: keep its space, show nothing
+      const [jp, ro, en] = row.proverb ?? ["\u00a0", "", "\u00a0"];
       return (
         <div className="gx-fetch">
           <div className="gx-fetch-top">
@@ -261,16 +267,22 @@ function RowView({
               </div>
             </div>
           </div>
-          <div className="gx-proverb">
+          <div className="gx-proverb" data-wait={row.proverb ? undefined : ""} suppressHydrationWarning>
             <div>
               <span className="t-e">◉</span>
-              <span className="t-G t-bold" lang="ja">
+              <span className="t-G t-bold" lang="ja" suppressHydrationWarning>
                 {jp}
               </span>
-              <span className="t-f">{ro}</span>
+              <span className="t-f" suppressHydrationWarning>
+                {ro}
+              </span>
             </div>
-            <div className="t-d">{en}</div>
+            <div className="t-d" suppressHydrationWarning>
+              {en}
+            </div>
           </div>
+          {/* picks the first proverb while the HTML loads, so it shows with everything else; React then keeps it */}
+          {!row.proverb && <script dangerouslySetInnerHTML={{ __html: PICK_PROVERB }} />}
         </div>
       );
     }
@@ -314,7 +326,7 @@ function RowView({
     default: {
       const segs = row.cut === undefined ? row.segs : cutSegs(row.segs, row.cut);
       return (
-        <div className="gx-row" style={hang(row.segs)}>
+        <div className={row.only ? `gx-row gx-only-${row.only}` : "gx-row"} style={hang(row.segs)}>
           <Segs line={segs} onRun={onRun} />
           {row.cut !== undefined && (
             <span ref={cursorRef} className="gx-cur" aria-hidden>
@@ -406,7 +418,7 @@ function Palette({ actions, onClose }: { actions: Action[]; onClose: () => void 
 // ─── Page ──────────────────────────────────────────────────────────────────────
 export default function TerminalPage() {
   const router = useRouter();
-  const [rows, setRows] = useState<Row[]>([]);
+  const [rows, setRows] = useState<Row[]>(FIRST_BOOT);
   const [busy, setBusy] = useState(true);
   const [running, setRunning] = useState("");
   const [input, setInput] = useState("");
@@ -735,8 +747,12 @@ export default function TerminalPage() {
       } catch {}
       setPrompt({ time: clock(), err: false });
       if (!booted.current) {
+        // the boot screen is already on screen from the HTML: only the proverb is left to pick
         booted.current = true;
-        boot();
+        const i = Number(document.querySelector<HTMLElement>(".gx-proverb[data-i]")?.dataset.i);
+        const proverb = KOTOWAZA[i] ?? randomProverb();
+        setRows((r) => r.map((x) => (x.kind === "fetch" && !x.proverb ? { ...x, proverb } : x)));
+        done();
       } else if (queue.current.length) pump();
       else done();
     }, 0);
@@ -745,7 +761,7 @@ export default function TerminalPage() {
       window.clearTimeout(id);
       stopTimer();
     };
-  }, [boot, pump, done]);
+  }, [pump, done]);
 
   // Keep the window inside the visible area when the on-screen keyboard opens.
   useEffect(() => {
@@ -867,7 +883,14 @@ export default function TerminalPage() {
     let raf = 0;
     const t0 = performance.now();
     const still = reducedMotion();
-    const draw = () => {
+    let last = -Infinity;
+    const draw = (now = performance.now()) => {
+      // they drift over seconds, so 30 frames a second looks the same and halves the work on a phone
+      if (!still && now - last < 1000 / 31) {
+        raf = requestAnimationFrame(draw);
+        return;
+      }
+      last = now;
       const cv = flyRef.current;
       const pane = paneRef.current;
       if (!cv || !pane) return;

@@ -28,9 +28,9 @@ export type Line = Seg[];
 export type Proverb = [string, string, string];
 
 export type Row =
-  | { id: number; kind: "line"; segs: Line; typed?: boolean; cut?: number }
+  | { id: number; kind: "line"; segs: Line; typed?: boolean; cut?: number; only?: "narrow" | "wide" }
   | { id: number; kind: "prompt"; text: string; time: string; err: boolean; dur?: string }
-  | { id: number; kind: "fetch"; uptime: string; proverb: Proverb }
+  | { id: number; kind: "fetch"; uptime: string; proverb: Proverb | null }
   | { id: number; kind: "bat"; file: string; lines: Line[] }
   | { id: number; kind: "box"; title: string; lines: Line[] };
 
@@ -819,15 +819,28 @@ export function exec(raw: string, ctx: Ctx): Result {
 }
 
 /** What a new window prints: his welcome screen, then the agents. */
+const agentsLine = () => ln("  ", m("✦", true), "  ", d(`${AGENTS} agents are running in the background.`));
+const hintNarrow = () => ln("     ", d("tap a suggestion below, type "), run("help"), d(", or ask a question."));
+const hintWide = () => ln("     ", d("type "), run("help"), d(", or just ask a question. "), f("⌘⇧P for everything else."));
+
 export function bootItems(narrow: boolean, started: number): Item[] {
   return [
     { id: nextId(), kind: "fetch", uptime: uptime(started), proverb: randomProverb() },
-    ln("  ", m("✦", true), "  ", d(`${AGENTS} agents are running in the background.`)),
-    narrow
-      ? ln("     ", d("tap a suggestion below, type "), run("help"), d(", or ask a question."))
-      : ln("     ", d("type "), run("help"), d(", or just ask a question. "), f("⌘⇧P for everything else.")),
+    agentsLine(),
+    narrow ? hintNarrow() : hintWide(),
   ];
 }
+
+/**
+ * The first boot screen, already in the page's HTML so phones see it before any script runs.
+ * Both hints are there and CSS shows the one that fits; the proverb is picked once the page is live.
+ */
+export const FIRST_BOOT: Row[] = [
+  { id: -1, kind: "fetch", uptime: "1 sec", proverb: null },
+  { ...agentsLine(), id: -2 },
+  { ...hintNarrow(), id: -3, only: "narrow" } as Row,
+  { ...hintWide(), id: -4, only: "wide" } as Row,
+];
 
 /** fastfetch's modules with his Japanese keys, filled with the same data as the home page. */
 export function fetchFacts(up: string): [string, string][] {
