@@ -1,6 +1,5 @@
 # Portfolio Hub
 
-[![Deploy](https://github.com/lumenworksco/_Portfolio/actions/workflows/deploy.yml/badge.svg)](https://github.com/lumenworksco/_Portfolio/actions/workflows/deploy.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 ![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=nextdotjs)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind-v4-38bdf8?logo=tailwindcss&logoColor=white)
@@ -30,7 +29,7 @@ Each of these is its own static site in its own repository.
 | --- | --- |
 | [research.braunf.com](https://research.braunf.com) | Mabushi Lab: research papers first, open-source ESP32 hardware alongside |
 | [projects.braunf.com](https://projects.braunf.com) | Lumen Studio: my personal projects portfolio |
-| [cc.braunf.com](https://cc.braunf.com) | CalmCampus |
+| [calmcampus.app](https://calmcampus.app) | CalmCampus |
 | [data.braunf.com](https://data.braunf.com) | DataCamp credentials |
 
 ## Tech Stack
@@ -39,7 +38,7 @@ Each of these is its own static site in its own repository.
 - **Styling:** Tailwind CSS v4
 - **Animation:** Framer Motion, WebGL via [ogl](https://github.com/oframe/ogl) (the aurora background and the GLSL orb shader)
 - **Icons:** lucide-react
-- **Hosting:** GitHub Pages with a custom domain
+- **Hosting:** Vercel with a custom domain
 
 ## Getting Started
 
@@ -76,7 +75,9 @@ public/        Open Graph image, audio assets and the collector-card images
 
 ## Deployment
 
-Pushes to `master` build and deploy to [braunf.com](https://braunf.com) through GitHub Actions (`.github/workflows/deploy.yml`). The domain is configured in `CNAME`.
+[braunf.com](https://braunf.com) is hosted on Vercel, connected to this repository. Pushes to `master` deploy to production; every other branch and pull request gets its own preview URL. Vercel detects Next.js on its own, so there is no config file: it runs `npm run build` and serves the static export in `out/`. The domain is set in the Vercel project (Settings → Domains).
+
+The Pokédex's last-updated date comes from git history at build time. Vercel clones only recent commits, so `next.config.ts` fetches the full history first and falls back to `POKEDEX_UPDATED_FALLBACK` if it can't.
 
 ## License
 

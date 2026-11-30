@@ -1,10 +1,39 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Press_Start_2P } from "next/font/google";
+import { Analytics } from "@vercel/analytics/next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
+import { Inter, JetBrains_Mono, Permanent_Marker, Press_Start_2P, Space_Grotesk } from "next/font/google";
 import "./globals.css";
+// The contact page's styles load here, once: it keeps Next.js from preloading a
+// linked page's CSS that then sits unused.
+import "./room.css";
+import "./contact/contact.css";
 
 const inter = Inter({
   variable: "--font-inter",
   subsets: ["latin"],
+  display: "swap",
+});
+
+// The contact page's type: Space Grotesk for display, JetBrains Mono for labels and data,
+// Permanent Marker for the hand-written greeting.
+const display = Space_Grotesk({
+  weight: ["400", "500", "700"],
+  subsets: ["latin"],
+  variable: "--font-display",
+  display: "swap",
+});
+
+const mono = JetBrains_Mono({
+  weight: ["400", "700"],
+  subsets: ["latin"],
+  variable: "--font-mono",
+  display: "swap",
+});
+
+const marker = Permanent_Marker({
+  weight: "400",
+  subsets: ["latin"],
+  variable: "--font-marker",
   display: "swap",
 });
 
@@ -66,7 +95,17 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body className={`${inter.variable} ${pressStart2P.variable} antialiased`}>{children}</body>
+      <body className={`${inter.variable} ${pressStart2P.variable} ${display.variable} ${mono.variable} ${marker.variable} antialiased`}>
+        {children}
+        {/* Vercel Web Analytics (cookieless page views) and Speed Insights (real visitors'
+            loading times), on builds made by Vercel only: their scripts only exist there. */}
+        {process.env.NEXT_PUBLIC_ON_VERCEL && (
+          <>
+            <Analytics />
+            <SpeedInsights />
+          </>
+        )}
+      </body>
     </html>
   );
 }

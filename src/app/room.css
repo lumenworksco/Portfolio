@@ -1,0 +1,495 @@
+/* The rooms (Pokédex, Beats, Contact): the same near-black and signal green as the
+   home page, with its grid, grain, mono labels and agent-style selection boxes. */
+
+.rm {
+  --bg: #070908;
+  --panel: #0d100e;
+  --panel-2: #121613;
+  --line: #1d231f;
+  --line-2: #29312c;
+  --accent: #2be38a;
+  --accent-deep: #0c7a48;
+  --accent-ink: #03150b;
+  --glow: 43, 227, 138;
+  --text: #eef3ef;
+  --dim: #a2aba5;
+  --faint: #6b756f;
+  --select: #3d8bff;
+
+  --display: var(--font-display), "Helvetica Neue", Arial, sans-serif;
+  --mono: var(--font-mono), ui-monospace, Menlo, monospace;
+  --pixel: var(--font-pixel), var(--font-mono), monospace;
+  --marker: var(--font-marker), "Comic Sans MS", cursive;
+
+  position: relative;
+  /* Contain the bar's top margin, so the room (and its glow) starts at the very top. */
+  display: flow-root;
+  min-height: 100svh;
+  background:
+    radial-gradient(900px 600px at 10% -10%, rgba(var(--glow), 0.12), transparent 60%),
+    radial-gradient(800px 560px at 100% 30%, rgba(var(--glow), 0.05), transparent 60%),
+    var(--bg);
+  color: var(--text);
+  font-family: var(--display);
+  font-size: 16px;
+  line-height: 1.6;
+  overflow-x: clip;
+}
+
+.rm ::selection {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.rm a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.rm :is(a, button, input):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.rm-grid {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.028) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
+  background-size: 88px 88px;
+  mask-image: linear-gradient(180deg, #000 0, #000 45%, transparent 100%);
+}
+
+.rm-grain {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.05;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ---------- Top bar, the same pill as the home navigation ---------- */
+
+.rm-bar {
+  position: sticky;
+  top: 14px;
+  z-index: 40;
+  width: min(1080px, calc(100% - 28px));
+  margin: 14px auto 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 8px 8px 10px;
+  border: 1px solid var(--line-2);
+  border-radius: 14px;
+  background: rgba(10, 13, 11, 0.78);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.rm-home {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+}
+
+.rm-mark {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-family: var(--mono);
+  font-weight: 700;
+  font-size: 11px;
+}
+
+.rm-name {
+  font-family: var(--mono);
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.04em;
+}
+
+.rm-crumb {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--faint);
+  white-space: nowrap;
+}
+
+.rm-crumb b {
+  color: var(--accent);
+  font-weight: 400;
+}
+
+.rm-links {
+  display: flex;
+  gap: 2px;
+  margin-left: auto;
+}
+
+.rm-links a {
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--dim);
+  transition: color 0.2s, background 0.2s;
+}
+
+.rm-links a:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.rm-links a[aria-current="page"] {
+  color: var(--accent);
+  background: rgba(var(--glow), 0.08);
+}
+
+.rm-tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex: none;
+  padding: 7px 11px;
+  border-radius: 9px;
+  border: 1px solid var(--line-2);
+  background: transparent;
+  color: var(--dim);
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color 0.2s, border-color 0.2s, background 0.2s;
+}
+
+.rm-tool:hover {
+  color: var(--text);
+  border-color: var(--faint);
+}
+
+.rm-tool[aria-pressed="true"] {
+  color: var(--accent);
+  border-color: rgba(var(--glow), 0.5);
+  background: rgba(var(--glow), 0.08);
+}
+
+.rm-tool-eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 11px;
+}
+
+.rm-tool-eq i {
+  width: 2px;
+  height: 45%;
+  background: currentColor;
+  border-radius: 1px;
+}
+
+.rm-tool[aria-pressed="true"] .rm-tool-eq i {
+  animation: rm-eq 0.9s ease-in-out infinite alternate;
+}
+
+.rm-tool-eq i:nth-child(2) {
+  height: 90%;
+  animation-delay: -0.3s !important;
+}
+
+.rm-tool-eq i:nth-child(3) {
+  height: 65%;
+  animation-delay: -0.6s !important;
+}
+
+@keyframes rm-eq {
+  from {
+    height: 25%;
+  }
+  to {
+    height: 100%;
+  }
+}
+
+/* ---------- Page header: marker line, outlined giant word, agent log ---------- */
+
+.rm-main {
+  position: relative;
+  z-index: 1;
+  width: min(1080px, calc(100% - 40px));
+  margin: 0 auto;
+  padding: clamp(40px, 7vh, 72px) 0 120px;
+}
+
+.rm-marker {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--text);
+  margin: 0 0 18px;
+}
+
+.rm-marker span {
+  color: var(--faint);
+}
+
+.rm-eyebrow {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin: 0 0 10px;
+}
+
+.rm-giant {
+  width: max-content;
+  max-width: none;
+  margin: 0 0 0 -0.04em;
+  font-family: var(--display);
+  font-weight: 700;
+  /* --fit is the word's width in em, so it spans the column exactly. */
+  font-size: calc(min(1080px, 100vw - 40px) / var(--fit, 4.6));
+  line-height: 0.82;
+  letter-spacing: -0.045em;
+  color: transparent;
+  -webkit-text-stroke: 2px rgba(var(--glow), 0.85);
+  background: linear-gradient(180deg, rgba(var(--glow), 0.2), rgba(var(--glow), 0) 85%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  white-space: nowrap;
+}
+
+.rm-log {
+  display: flex;
+  gap: 12px;
+  margin: 26px 0 0;
+  max-width: 720px;
+  padding: 14px 16px;
+  border: 1px solid var(--line-2);
+  border-left: 3px solid var(--accent);
+  border-radius: 4px 10px 10px 4px;
+  background: linear-gradient(90deg, rgba(var(--glow), 0.06), transparent 70%), var(--panel);
+  font-family: var(--mono);
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: var(--dim);
+}
+
+.rm-log-who {
+  flex: none;
+  color: var(--accent);
+}
+
+.rm-log b {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.rm-caret {
+  display: inline-block;
+  width: 8px;
+  height: 1.05em;
+  margin-left: 2px;
+  vertical-align: -2px;
+  background: var(--accent);
+  animation: rm-blink 1s steps(2, jump-none) infinite;
+}
+
+@keyframes rm-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* ---------- Selection box: the agents' corner handles ---------- */
+
+.rm-sel {
+  position: absolute;
+  inset: -5px;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.rm-sel i {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  background: #fff;
+  border: 1px solid var(--accent);
+}
+
+.rm-sel i:nth-child(1) {
+  left: -4px;
+  top: -4px;
+}
+
+.rm-sel i:nth-child(2) {
+  right: -4px;
+  top: -4px;
+}
+
+.rm-sel i:nth-child(3) {
+  left: -4px;
+  bottom: -4px;
+}
+
+.rm-sel i:nth-child(4) {
+  right: -4px;
+  bottom: -4px;
+}
+
+.rm-sel span {
+  position: absolute;
+  left: -1px;
+  bottom: calc(100% + 5px);
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+/* ---------- Footer ---------- */
+
+.rm-foot {
+  position: relative;
+  z-index: 1;
+  width: min(1080px, calc(100% - 40px));
+  margin: 0 auto;
+  padding: 22px 0 32px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px 24px;
+  font-size: 13px;
+  color: var(--faint);
+}
+
+.rm-foot nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+}
+
+.rm-foot a:hover {
+  color: var(--text);
+}
+
+.rm-foot kbd {
+  font-family: var(--mono);
+  font-size: 11px;
+  padding: 1px 5px;
+  border: 1px solid var(--line-2);
+  border-radius: 4px;
+}
+
+@media (max-width: 760px) {
+  .rm-bar {
+    flex-wrap: wrap;
+    gap: 6px 10px;
+  }
+
+  .rm-links {
+    order: 3;
+    width: 100%;
+    margin: 0;
+    padding-top: 6px;
+    border-top: 1px solid var(--line);
+    justify-content: space-between;
+  }
+
+  .rm-links a {
+    padding: 6px 8px;
+    font-size: 13px;
+  }
+
+  .rm-dock {
+    display: none !important;
+  }
+
+  .rm-crumb {
+    margin-right: auto;
+  }
+
+  .rm-name {
+    display: none;
+  }
+
+  .rm-giant {
+    -webkit-text-stroke-width: 1.5px;
+  }
+}
+
+/* Touch screens: the menu, the music switch and the footer links at least 40px tall. */
+@media (pointer: coarse) {
+  .rm-home {
+    min-height: 40px;
+    min-width: 40px;
+  }
+
+  .rm-links a,
+  .rm-tool,
+  .rm-foot a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+  }
+
+  .rm-foot nav {
+    row-gap: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rm-caret,
+  .rm-tool[aria-pressed="true"] .rm-tool-eq i {
+    animation: none;
+  }
+}
+
+/* Pixel labels, as on the home page: short uppercase labels only. The typed line
+   (.rm-log) and the agents' tags stay in mono. */
+.rm-crumb,
+.rm-tool,
+.rm-marker,
+.rm-eyebrow,
+.rm-foot kbd {
+  font-family: var(--pixel);
+  font-weight: 400;
+  text-transform: uppercase;
+  line-height: 1.6;
+}
+
+.rm-crumb,
+.rm-tool,
+.rm-eyebrow {
+  font-size: 9px;
+  letter-spacing: 0.06em;
+}
+
+.rm-marker {
+  font-size: 10px;
+  letter-spacing: 0.02em;
+}
+
+.rm-foot kbd {
+  font-size: 8px;
+}
+
+@media (max-width: 760px) {
+  .rm-marker {
+    font-size: 9px;
+  }
+}
