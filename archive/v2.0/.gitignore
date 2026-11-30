@@ -1,0 +1,12 @@
+# Folders
+
+node_modules
+dist
+.vscode
+.netlify
+.vercel
+.unlighthouse
+
+# Files
+
+*.code-workspace
