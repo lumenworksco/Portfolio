@@ -324,7 +324,7 @@ function ownAnswer(topicId: string | null): string | null {
     return "We're the agents that write braunf.com, running here as background jobs in Florian's own terminal. We answer from a curated set of notes about him, not a live language model, so if we have no notes on something we'll say so instead of guessing.";
   }
   if (topicId === "site") {
-    return "braunf.com is a static Next.js 16 and React 19 site with Tailwind, Framer Motion and a little WebGL. On the home page a swarm of agents writes the page as you scroll. This terminal is the easter egg behind the backtick key, dressed in Florian's own Ghostty setup.";
+    return "braunf.com is a static Next.js 16 and React 19 site with Tailwind, Framer Motion and a little WebGL. This terminal is the easter egg behind the backtick key, dressed in Florian's own Ghostty setup.";
   }
   return null;
 }
@@ -598,10 +598,10 @@ export function exec(raw: string, ctx: Ctx): Result {
     case "btop":
     case "htop": {
       const jobs: [number, string, string, number][] = [
-        [1, "writing", "hero · “FLORIAN.”", 72],
+        [1, "writing", "pokédex · now", 72],
         [4, "drawing", "card · CalmCampus", 54],
         [7, "typing", "path · Tsukuba, Oct 2027", 61],
-        [9, "exploring", "matrix · hardware", 23],
+        [9, "exploring", "beats · music", 23],
         [12, "reviewing", "contrast · footer", 38],
         [15, "idle", "waiting for you to scroll", 2],
         [18, "listening", "this terminal", 91],
@@ -623,7 +623,7 @@ export function exec(raw: string, ctx: Ctx): Result {
           ),
           L(f(`…and ${AGENTS - jobs.length} more, all in the background`)),
         ]),
-        ln(m("✦ ", true), d(`${AGENTS} jobs · `), f("watch them write the page: "), run("cd ~")),
+        ln(m("✦ ", true), d(`${AGENTS} jobs · `), f("ask them anything: "), run("ask", "ask")),
       ]);
     }
 
