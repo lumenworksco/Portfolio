@@ -147,7 +147,7 @@ export default function AgentPage() {
   // Backtick easter egg: the terminal
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "`" && !e.ctrlKey && !e.metaKey && !e.altKey) router.push("/terminal");
+      if (e.key === "`" && !e.ctrlKey && !e.metaKey && !e.altKey) router.push("/terminal/");
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -417,6 +417,12 @@ export default function AgentPage() {
         </button>
       )}
       {!open && <p className="life-chrome life-hint">Click the orb</p>}
+      {/* Phones have no backtick key: a quiet way into the hidden terminal on touch screens. */}
+      {!open && (
+        <Link href="/terminal/" className="life-chrome life-term" aria-label="Open the hidden terminal">
+          &gt;_
+        </Link>
+      )}
 
       <style>{`
         .life-aurora { position:absolute; width:70vmax; height:70vmax; border-radius:50%; pointer-events:none; will-change:transform; opacity:0.3;
@@ -439,6 +445,10 @@ export default function AgentPage() {
         .life-chrome:hover, .life-chrome:focus-visible { color: rgba(238,242,255,0.95); }
         .life-chrome:focus-visible { outline:2px solid #a5b4fc; outline-offset:6px; border-radius:6px; }
         .life-close { top:22px; right:24px; }
+        .life-term { display:none; }
+        @media (pointer: coarse) {
+          .life-term { display:grid; place-items:center; top:max(10px, env(safe-area-inset-top)); right:10px; width:40px; height:40px; font-family: var(--font-mono), ui-monospace, monospace; letter-spacing:0; font-size:13px; color: rgba(199,210,254,0.4); }
+        }
         .life-hint { bottom:132px; left:50%; transform:translateX(-50%); font-size:10px; letter-spacing:0.32em; cursor:default; pointer-events:none; opacity:0; animation: life-hint 3.6s ease-in-out 1.4s infinite; }
         @keyframes life-hint { 0%,100% { opacity:0.15; } 50% { opacity:0.85; } }
 
