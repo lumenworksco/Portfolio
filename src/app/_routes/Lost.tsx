@@ -53,7 +53,6 @@ export default function Lost({ path = null, best = null, rows = {}, log = STATIC
             <span>not found</span>
           </p>
           <div className="lost-core" data-core aria-hidden="true">
-            <span className="lost-radar" />
             <p className="lost-big">
               {glyphs}
               <i className="lost-caret" />

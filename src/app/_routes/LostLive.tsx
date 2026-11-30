@@ -300,18 +300,6 @@ const LIVE_CSS = minify(`
   background: var(--c); color: #03150b; font: 700 10px/1.5 var(--mono); white-space: nowrap;
 }
 
-.lost[data-phase] .lost-radar {
-  display: block; position: absolute; left: 50%; top: 50%; z-index: -1;
-  width: min(620px, 92vw); aspect-ratio: 1; translate: -50% -50%; border-radius: 50%;
-  background:
-    conic-gradient(from 0deg, transparent 0deg, rgba(43, 227, 138, 0.22) 50deg, transparent 52deg),
-    repeating-radial-gradient(circle, transparent 0 46px, rgba(43, 227, 138, 0.1) 46px 47px);
-  mask-image: radial-gradient(closest-side, #000 60%, transparent);
-  animation: lost-spin 1.7s linear infinite;
-  opacity: 1; transition: opacity 0.9s;
-}
-.lost[data-phase="done"] .lost-radar { opacity: 0; }
-
 .lost[data-phase="search"] .lost-big { text-shadow: 0 0 60px rgba(43, 227, 138, 0.45), 2px 0 rgba(255, 90, 78, 0.35), -2px 0 rgba(90, 176, 255, 0.35); }
 
 .lost-row[data-state="checking"]::after {
@@ -322,7 +310,6 @@ const LIVE_CSS = minify(`
 
 .lost[data-phase="done"] [data-cta] { animation: lost-pick-btn 0.7s ease-out; }
 
-@keyframes lost-spin { to { rotate: 360deg; } }
 @keyframes lost-ping {
   from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--who) 70%, transparent); }
   to { box-shadow: 0 0 0 10px transparent; }

@@ -1,7 +1,6 @@
 import { minify } from "./styles";
 
-// The 404's own layout, on top of RouteStyles. Live-only effects (cursors, pings, radar
-// sweep) live in LostLive, so they load with its chunk and not with every page's payload.
+// The 404's own layout, on top of RouteStyles. Live-only effects (cursors, pings) live in LostLive, so they load with its chunk and not with every page's payload.
 export function LostStyles() {
   return (
     <style href="braunf-lost" precedence="default">
@@ -60,8 +59,6 @@ const CSS = minify(`
   box-shadow: 0 0 24px rgba(43, 227, 138, 0.6);
   animation: rt-blink 1s steps(2, start) infinite;
 }
-
-.lost-radar { display: none; }
 
 .rt-text strong { color: #fff; }
 
